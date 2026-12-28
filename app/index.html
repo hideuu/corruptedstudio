@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Corrupted.bit Studio</title>
+  <link rel="stylesheet" href="/studio.css">
+  <script src="/viral.js" defer></script>
+  <script src="/art.js" defer></script>
+  <script src="/studio.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <a class="brand" href="/" aria-label="Corrupted.bit Studio home"><span class="brand-mark" aria-hidden="true"><span></span></span><span>corrupted.bit <b>STUDIO</b></span></a>
+    <nav class="workspace-nav" aria-label="Workspaces"><a href="/" aria-current="page">Make a Short</a><a href="/clips.html">Whop Clipping</a></nav>
+    <span class="local"><i></i> Local workspace</span>
+  </header>
+  <main>
+    <section class="generator" aria-labelledby="generator-title">
+      <div class="generator-intro">
+        <h1 id="generator-title">Make a Short</h1>
+        <p>Six animated scenes, narration, and captions in one 30-second video.</p>
+        <ol class="pipeline" id="pipeline" aria-label="Short creation steps">
+          <li aria-current="step">Idea or script</li><li>Script and scenes</li><li>Narration</li><li>MP4 export</li>
+        </ol>
+      </div>
+      <form id="generator-form" autocomplete="off">
+        <fieldset class="input-mode">
+          <legend class="visually-hidden">Starting material</legend>
+          <label><input type="radio" name="input-mode" value="topic" checked>Topic</label>
+          <label><input type="radio" name="input-mode" value="script">My script</label>
+        </fieldset>
+        <label class="topic-field"><span id="topic-label">Topic</span><input id="topic" required maxlength="280" placeholder="Why are sunsets red?"></label>
+        <label class="script-field" id="script-field" hidden>Voiceover script<textarea id="source-script" rows="4" maxlength="1500" aria-describedby="script-note" placeholder="Paste the narration here"></textarea><small id="script-note">Use six lines for precise timing or paste one paragraph to split automatically. Aim for 50–70 words total.</small></label>
+        <fieldset class="look-picker">
+          <legend>Look</legend>
+          <label><input type="radio" name="look" value="classic" checked><span class="look-sample classic" aria-hidden="true"></span><span>Classic Pixel</span></label>
+          <label><input type="radio" name="look" value="amber"><span class="look-sample amber" aria-hidden="true"></span><span>Amber Night</span></label>
+          <label><input type="radio" name="look" value="neon"><span class="look-sample neon" aria-hidden="true"></span><span>Neon Lab</span></label>
+          <div class="viral-looks" id="viral-looks-section" role="group" aria-labelledby="viral-looks-label" hidden>
+            <p id="viral-looks-label">Styles inspired by Shorts</p>
+            <div class="viral-grid" id="viral-looks"></div>
+          </div>
+          <div class="look-tools"><div id="custom-looks"></div><button type="button" id="import-style">+ Import style</button></div>
+        </fieldset>
+        <div class="generator-fields">
+          <label>Language<select id="language"><option>English</option><option>Tagalog</option></select></label>
+          <label>Narrator<select id="gemini-voice" aria-describedby="narrator-note"><option value="Puck">Gemini Puck</option><option value="Kore">Gemini Kore</option><option value="Windows">Windows voice</option></select><small id="narrator-note" hidden>Windows voices may use an English accent for Tagalog.</small></label>
+          <label>Gemini API key<input id="gemini-key" type="password" maxlength="256" autocomplete="off" spellcheck="false" aria-describedby="key-note"><small id="key-note">Used for this session. <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer">Get an AI Studio key</a></small></label>
+        </div>
+        <label class="consent"><input id="draft-only" type="checkbox">Review scenes before rendering</label>
+        <label class="consent"><input id="gemini-consent" type="checkbox">I understand Gemini API has separate usage limits and may incur charges.</label>
+        <div class="generator-actions"><button type="submit" class="primary" id="generate">Generate and render</button><button type="button" id="copy-prompt">Copy Gemini prompt</button><span id="generate-status" role="status"></span></div>
+        <p class="error" id="generate-error" role="alert" hidden></p>
+      </form>
+    </section>
+    <section class="gallery" aria-labelledby="gallery-title">
+      <h2 id="gallery-title">Your projects</h2>
+      <div class="project-gallery" id="project-gallery"></div>
+    </section>
+    <div class="studio">
+      <section class="monitor" aria-labelledby="preview-heading">
+        <div class="monitor-title"><h2 id="preview-heading">Preview</h2><output id="clock">0.0 / 30.0 s</output></div>
+        <div class="screen"><canvas id="preview" width="270" height="480" aria-label="Live portrait episode preview"></canvas></div>
+        <div class="transport">
+          <button id="play" type="button" aria-label="Play preview">▶</button>
+          <label class="visually-hidden" for="timeline">Scrub preview</label><input id="timeline" type="range" min="0" max="30" value="0" step="0.04">
+        </div>
+        <div class="segments" id="segments" aria-label="Jump to a beat"></div>
+      </section>
+      <section class="editor" aria-labelledby="editor-heading">
+        <div class="editor-head"><div><h1 id="editor-heading">Episode editor</h1><p id="save-status" role="status">Loading projects…</p></div><button type="button" id="new">+ New episode</button></div>
+        <div class="projects"><label>Project<select id="project"></select></label><div class="project-actions"><button type="button" id="import">Import JSON</button><button type="button" id="paste">Paste JSON</button><button type="button" id="download">Save JSON</button><input id="import-file" type="file" accept=".json,application/json" hidden></div></div>
+        <form id="editor-form">
+          <div class="metadata">
+            <label class="wide">Title<input id="title" maxlength="100" required></label>
+            <label>Theme<input id="theme" maxlength="40" required list="themes"><datalist id="themes"></datalist></label>
+            <label>Voice<select id="voice" aria-describedby="voice-note"><option>David</option><option>Zira</option><option>None</option><option value="Episode002">Episode 002 recording</option></select><small id="voice-note"></small></label>
+            <label>Watermark<input id="handle" maxlength="32" spellcheck="false" placeholder="@corrupted.bit"></label>
+            <div class="project-look-field"><label>Project look<select id="project-look"></select></label><button type="button" id="project-import-style">Import style</button></div>
+            <label class="wide">Upload description<textarea id="description" rows="2" maxlength="5000"></textarea></label>
+            <label class="wide">Upload tags<input id="tags" maxlength="500" placeholder="Separate tags with commas"></label>
+          </div>
+          <div class="beat-heading"><h2>Story beats</h2><button type="button" id="generate-from-project">Generate new visuals</button></div>
+          <div id="beats"></div>
+        </form>
+        <section class="exports" aria-labelledby="export-heading">
+          <div class="export-heading"><h2 id="export-heading">Export</h2><span>1080 × 1920 · MP4</span></div>
+          <details id="voice-override"><summary>Use your own narration</summary><label>Narration file<input id="narration" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.ogg,.flac,.webm"></label><p>Optional for a single episode. Match the six 5-second beats. Audio is trimmed at 30 seconds.</p></details>
+          <div class="export-actions"><button type="button" class="primary" id="render">Render episode</button><button type="button" id="render-gemini">Render with Gemini voice</button><button type="button" id="batch">Batch render</button></div>
+          <div id="job" hidden><progress id="progress" max="100" value="0" aria-label="Render progress"></progress><p id="job-status" role="status"></p></div>
+          <div id="results"></div>
+          <p class="error" id="error" role="alert" hidden></p>
+        </section>
+      </section>
+    </div>
+  </main>
+  <dialog id="batch-dialog" aria-labelledby="batch-title">
+    <form method="dialog"><div class="dialog-head"><h2 id="batch-title">Batch render</h2><button class="close" value="cancel" aria-label="Close batch render">×</button></div></form>
+    <p>Choose the episodes to export.</p>
+    <div id="batch-list"></div>
+    <div class="export-actions"><button type="button" id="all-presets">Select presets</button><button type="button" class="primary" id="run-batch">Render selected</button></div>
+  </dialog>
+  <dialog id="paste-dialog" aria-labelledby="paste-title">
+    <form method="dialog"><div class="dialog-head"><h2 id="paste-title">Paste episode JSON</h2><button class="close" value="cancel" aria-label="Close paste dialog">×</button></div></form>
+    <label>Episode JSON<textarea id="paste-value" rows="8" maxlength="100000" spellcheck="false"></textarea></label>
+    <p class="error" id="paste-error" role="alert" hidden></p>
+    <div class="export-actions"><button type="button" class="primary" id="paste-submit">Import episode</button></div>
+  </dialog>
+  <dialog id="prompt-dialog" aria-labelledby="prompt-title">
+    <form method="dialog"><div class="dialog-head"><h2 id="prompt-title">Gemini prompt</h2><button class="close" value="cancel" aria-label="Close prompt dialog">×</button></div></form>
+    <label>Copy this text into Gemini<textarea id="prompt-value" rows="10" spellcheck="false" readonly></textarea></label>
+  </dialog>
+  <dialog id="style-dialog" aria-labelledby="style-title">
+    <form method="dialog"><div class="dialog-head"><h2 id="style-title">Import a style</h2><button class="close" value="cancel" aria-label="Close style editor">×</button></div></form>
+    <div class="style-workbench">
+      <div class="style-import">
+        <label>Style file<input type="file" id="style-file" accept=".md,.txt,.json,text/markdown,text/plain,application/json"></label>
+        <label>Style instructions<textarea id="style-text" rows="7" maxlength="49152" spellcheck="false" placeholder="Paste a SKILL.md or describe the colors, textures, and motion you want."></textarea></label>
+        <div class="style-actions">
+          <button type="button" id="analyze-style">Read style</button>
+          <button type="button" id="gemini-style" aria-describedby="style-privacy">Interpret with Gemini</button>
+        </div>
+        <p class="style-help" id="style-privacy">Gemini sends the full style text to Google using your configured API key. Remove any private text first and enable Gemini usage under Make a Short.</p>
+        <div class="style-library" id="style-library-row" hidden>
+          <label>Saved styles<select id="style-library"></select></label>
+          <button type="button" id="remove-style">Remove from library</button>
+        </div>
+      </div>
+      <div class="style-review" id="style-review" hidden>
+        <div class="style-monitor">
+          <canvas id="style-preview" width="270" height="480" aria-label="Sample scene with imported style applied"></canvas>
+          <button type="button" id="play-style">Play sample</button>
+        </div>
+        <form id="style-form" autocomplete="off">
+          <label>Style name<input id="style-name" maxlength="60" required></label>
+          <label>Scene direction<textarea id="style-direction" rows="3" maxlength="600" placeholder="Visual guidance for Gemini to use on new scenes"></textarea></label>
+          <fieldset class="style-colors"><legend>Colors from dark to light</legend>
+            <label><span class="visually-hidden">Dark color</span><input type="color" id="style-color-0"></label>
+            <label><span class="visually-hidden">Shadow color</span><input type="color" id="style-color-1"></label>
+            <label><span class="visually-hidden">Accent color</span><input type="color" id="style-color-2"></label>
+            <label><span class="visually-hidden">Light color</span><input type="color" id="style-color-3"></label>
+          </fieldset>
+          <label>Motion<select id="style-motion"><option value="still">Still</option><option value="gentle">Gentle</option><option value="dynamic">Dynamic</option></select></label>
+          <div class="style-effects"><label><input type="checkbox" id="style-scanlines">Scanlines</label><label><input type="checkbox" id="style-grain">Grain</label></div>
+          <button type="submit" class="primary">Save and use style</button>
+        </form>
+      </div>
+    </div>
+    <p id="style-status" class="style-help" role="status"></p>
+    <p class="error" id="style-error" role="alert" hidden></p>
+  </dialog>
+</body>
+</html>

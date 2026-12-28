@@ -1,0 +1,98 @@
+{
+  "name": "CorruptedBit Cat",
+  "version": 2,
+  "source": "character-master-v2.png",
+  "atlas": "character-atlas-detail.png",
+  "grid": 2,
+  "frame": {
+    "width": 80,
+    "height": 108
+  },
+  "foot": [
+    40,
+    106
+  ],
+  "poses": [
+    {
+      "name": "neutral",
+      "bounds": [
+        0,
+        0,
+        80,
+        108
+      ],
+      "sourceBounds": [
+        175,
+        7,
+        185,
+        417
+      ],
+      "foot": [
+        40,
+        106
+      ]
+    },
+    {
+      "name": "smile",
+      "bounds": [
+        240,
+        0,
+        80,
+        108
+      ],
+      "sourceBounds": [
+        1412,
+        7,
+        194,
+        417
+      ],
+      "foot": [
+        40,
+        106
+      ]
+    },
+    {
+      "name": "hold",
+      "grip": [
+        63,
+        55
+      ],
+      "bounds": [
+        0,
+        108,
+        80,
+        108
+      ],
+      "sourceBounds": [
+        160,
+        450,
+        218,
+        421
+      ],
+      "foot": [
+        40,
+        106
+      ]
+    },
+    {
+      "name": "inspect",
+      "bounds": [
+        240,
+        108,
+        80,
+        108
+      ],
+      "sourceBounds": [
+        1426,
+        450,
+        194,
+        421
+      ],
+      "foot": [
+        40,
+        106
+      ]
+    }
+  ],
+  "atlasPixelsPerUnit": 4
+}

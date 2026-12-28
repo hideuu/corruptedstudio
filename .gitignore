@@ -1,0 +1,11 @@
+# Your own videos, projects and exports
+.clip-library/
+Exports/
+
+# Too large for GitHub, see README.md
+app/ffmpeg.exe
+app/whisper/
+node_modules/
+
+# Old backup
+maker/before-smooth-update/

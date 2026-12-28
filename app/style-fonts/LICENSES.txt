@@ -1,0 +1,3 @@
+Anton and Montserrat: SIL Open Font License 1.1 (https://openfontlicense.org).
+Luckiest Guy: Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0).
+All three come from https://github.com/google/fonts. Montserrat.ttf is the 800 weight cut from the variable font.

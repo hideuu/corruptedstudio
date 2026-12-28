@@ -1,0 +1,68 @@
+[
+  {
+    "theme": "freeze",
+    "title": "Why Does Ice Cream Give You Brain Freeze? 🍦",
+    "handle": "@corruptedbit",
+    "voice": "David",
+    "description": "One bite. Instant regret. Why can something cold in your mouth hurt your forehead? Our grumpy cat illustrates one leading explanation for brain freeze. Scientists are still studying the exact mechanism.\n\nAnimated illustration of human physiology.\nSource: Johns Hopkins Medicine\nhttps://www.hopkinsmedicine.org/health/expert-qa/how-to-ease-brain-freeze\n\n#BrainFreeze #Science #PixelArt #Shorts",
+    "tags": "brain freeze, ice cream headache, why does ice cream hurt, referred pain, trigeminal nerve, science explained, pixel art animation, CorruptedBit",
+    "scenes": [
+      {"visual":"icecream","label":"BRAIN FREEZE","line":"Why does a bite of ice cream hurt your forehead?"},
+      {"visual":"palate","label":"RAPID COOLING","line":"The cold hits the roof of your mouth. Your brain stays warm."},
+      {"visual":"vessels","label":"ONE THEORY","line":"One theory says nearby blood vessels quickly narrow, then widen."},
+      {"visual":"nerve","label":"REFERRED PAIN","line":"A shared nerve pathway may explain why your forehead hurts."},
+      {"visual":"warm","label":"WARM IT UP","line":"Pressing your tongue against the roof of your mouth can help."},
+      {"visual":"bite","label":"LESSON LEARNED?","line":"Or you could eat slower. Yeah, he's not doing that."}
+    ]
+  },
+  {
+    "theme": "lightning",
+    "title": "Why Is Thunder Always Late? ⚡",
+    "handle": "@corruptedbit",
+    "voice": "David",
+    "description": "The flash and the boom come from the same lightning event. Light covers the distance much faster than sound. Listen from indoors and stay inside when you hear thunder.\n\nSource: US National Weather Service\nhttps://www.weather.gov/safety/lightning-science-thunder\n\n#Thunder #Lightning #Science #Shorts",
+    "tags": "why thunder comes after lightning, speed of sound, thunderstorm, lightning explained, weather science, science animation, CorruptedBit",
+    "scenes": [
+      {"visual":"storm","label":"WHERE'S THE BOOM?","line":"Lightning just lit up the sky. So where's the thunder?"},
+      {"visual":"light","label":"THE FLASH","line":"Light from the flash reaches your eyes almost instantly."},
+      {"visual":"sound","label":"THE BOOM","line":"Lightning heats the air so fast it expands, creating thunder."},
+      {"visual":"race","label":"LIGHT VS SOUND","line":"Those sound waves travel through air much slower than light."},
+      {"visual":"distance","label":"FIVE SECONDS","line":"From a mile away, the boom takes about five seconds."},
+      {"visual":"thunder","label":"RIGHT ON CUE","line":"There's the thunder. And there goes his afternoon nap."}
+    ]
+  },
+  {
+    "theme": "raisins",
+    "title": "Why Do Your Fingers Turn Into Raisins? 🛁",
+    "handle": "@corruptedbit",
+    "voice": "Episode002",
+    "look": "classic",
+    "language": "English",
+    "description": "Why do your fingers wrinkle in water? Your nervous system signals tiny blood vessels in your fingertips to narrow, and the skin above them folds into ridges. Could those wrinkles help you grip wet objects?\n\nCorrupted.bit • Episode 002\nhttps://pubmed.ncbi.nlm.nih.gov/12635117/\n\n#Shorts #Science #PixelArt",
+    "tags": "why fingers wrinkle in water, wrinkly fingers, bath fingers, nervous system, science explained, pixel art animation, CorruptedBit",
+    "scenes": [
+      {"visual":"bath","label":"RAISIN FINGERS?","line":"Why do your fingers turn into raisins after a bath?"},
+      {"visual":"nerveskin","label":"NERVE SIGNAL","line":"Turns out, your nervous system actually makes this happen."},
+      {"visual":"constrict","label":"VESSELS NARROW","line":"Tiny blood vessels inside your fingertips start to shrink."},
+      {"visual":"wrinkles","label":"SKIN WRINKLES","line":"Your fingertips lose volume, making your skin wrinkle."},
+      {"visual":"wetgrip","label":"UNDERWATER GRIP?","line":"Scientists think these wrinkles might improve your underwater grip."},
+      {"visual":"rainmode","label":"RAIN MODE","line":"Congratulations, your fingers just unlocked built-in rain mode."}
+    ]
+  },
+  {
+    "theme": "static",
+    "title": "Why Do Doorknobs Shock You? ⚡",
+    "handle": "@corruptedbit",
+    "voice": "David",
+    "description": "A tiny spark can jump between your hand and a metal doorknob before you even touch it. This animation exaggerates the spark and illustrates one possible direction of electron transfer.\n\nSource: Florida State University, Charge Buildup and Discharge\nhttps://data.coaps.fsu.edu/pub/bourassa/KClark/Clouds%2C%20Moisture%2C%20thunderstorms.pdf#page=70\n\n#StaticElectricity #Science #PixelArt #Shorts",
+    "tags": "doorknob shock, static electricity, charge buildup, electrons, electric spark, science explained, animated science, CorruptedBit",
+    "scenes": [
+      {"visual":"door","label":"STATIC SHOCK","line":"How did that doorknob zap him before he even touched it?"},
+      {"visual":"walk","label":"REWIND","line":"The story starts a few steps back, on the carpet."},
+      {"visual":"electrons","label":"ELECTRONS","line":"Here, each step transfers tiny particles called electrons onto his paws."},
+      {"visual":"charge","label":"CHARGE BUILDS UP","line":"Those extra electrons give him a negative charge."},
+      {"visual":"spark","label":"MIND THE GAP","line":"Get close enough, and a spark can jump through the air."},
+      {"visual":"retry","label":"ROUND TWO?","line":"Basically, tiny lightning. And he's going back for seconds."}
+    ]
+  }
+]

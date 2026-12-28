@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Whop Clipping | Corrupted.bit Studio</title>
+  <link rel="stylesheet" href="/clips.css">
+  <script src="/clip-styles.js" defer></script>
+  <script src="/clips.js" defer></script>
+  <script src="/clip-timeline.js" defer></script>
+</head>
+<body>
+  <svg class="icon-sprite" aria-hidden="true">
+    <symbol id="i-moments" viewBox="0 0 24 24"><path d="M12 3l2.2 5.3L20 9l-4.4 3.8L17 18.5 12 15.4 7 18.5l1.4-5.7L4 9l5.8-.7z"/></symbol>
+    <symbol id="i-style" viewBox="0 0 24 24"><path d="M4 20l9-9M15 4v4M13 6h4M19 10v3M17.5 11.5h3M8 4v3M6.5 5.5h3"/></symbol>
+    <symbol id="i-captions" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 11h4M13 11h4M7 15h7"/></symbol>
+    <symbol id="i-text" viewBox="0 0 24 24"><path d="M5 7V5h14v2M12 5v14M9 19h6"/></symbol>
+    <symbol id="i-audio" viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3.5"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8 5L4 9l4 4M4 9h9a6 6 0 010 11h-3"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path d="M16 5l4 4-4 4M20 9h-9a6 6 0 000 11h3"/></symbol>
+    <symbol id="i-split" viewBox="0 0 24 24"><path d="M12 3v18M8 8l-4 4 4 4M16 8l4 4-4 4"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+    <symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4M11 8.5v5M8.5 11h5"/></symbol>
+    <symbol id="i-flash" viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10zM16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11"/></symbol>
+    <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 11l6-4v10l-6-4z"/></symbol>
+    <symbol id="i-import" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M4 19h16"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-1 .7-1.5 1.2-1.5 2.3M12 17v.1"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  </svg>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Corrupted.bit Studio home"><span class="brand-mark" aria-hidden="true"><span></span></span></a>
+    <nav class="workspace-nav" aria-label="Workspaces"><a href="/">Make a Short</a><a href="/clips.html" aria-current="page">Whop Clipping</a></nav>
+    <h1 class="visually-hidden">Whop Clipping</h1>
+    <p id="source-name" class="clip-source" hidden></p>
+    <output id="save-state" class="save-state" hidden></output>
+    <div class="topbar-actions">
+      <button id="open-help" type="button" class="quiet" title="Open the guide (?)" aria-expanded="false" aria-controls="help-panel"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg>Help</button>
+      <button id="remove-video" type="button" class="quiet" hidden>Remove video</button>
+      <button id="open-clip-project" type="button" class="quiet">Open project</button>
+      <button id="save-clip-project" type="button" class="quiet" disabled>Name project</button>
+      <input id="clip-file" class="visually-hidden" type="file" accept=".mp4,.mov,.m4v,.webm,.mkv,.avi,video/*" tabindex="-1">
+      <button id="choose-video" type="button">Import video</button>
+      <button id="open-export" type="button" class="primary" aria-expanded="false" aria-controls="export-panel">Export</button>
+    </div>
+  </header>
+  <section id="export-panel" class="export-panel" aria-labelledby="export-title" hidden>
+    <div class="clip-section-heading"><h2 id="export-title">Export</h2><button id="close-export" type="button" class="quiet">Close</button></div>
+    <label class="clip-title-field">Clip title<input id="clip-title" type="text" maxlength="120" autocomplete="off" placeholder="Optional download name"></label>
+    <button id="export-clip" type="button" class="primary wide">Export again</button>
+    <p class="clip-helper">The MP4 has your captions and sounds in it. The SRT is a separate subtitle file, if you need one.</p>
+    <div id="clip-result" class="clip-result" hidden>
+      <video id="exported-video" playsinline controls preload="metadata" aria-label="Exported clip"></video>
+      <div><a id="download-mp4" download>Download MP4</a><a id="download-srt" download>Download SRT</a></div>
+    </div>
+  </section>
+  <main class="editor">
+    <div id="clip-details" class="tools" hidden>
+      <div class="tool-tabs" role="tablist" aria-label="Tools" aria-orientation="vertical">
+        <button id="tab-make" type="button" role="tab" aria-controls="panel-make" aria-selected="true"><svg class="icon" aria-hidden="true"><use href="#i-style"/></svg><span>Make</span></button>
+        <button id="tab-captions" type="button" role="tab" aria-controls="panel-captions" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-captions"/></svg><span>Captions</span></button>
+        <button id="tab-text" type="button" role="tab" aria-controls="panel-text" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-text"/></svg><span>Text</span></button>
+        <button id="tab-audio" type="button" role="tab" aria-controls="panel-audio" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-audio"/></svg><span>Audio</span></button>
+        <button id="tab-more" type="button" role="tab" aria-controls="panel-more" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-more"/></svg><span>More</span></button>
+      </div>
+      <div class="tool-panels">
+        <div id="panel-make" class="tool-panel" role="tabpanel" aria-labelledby="tab-make">
+          <section id="moments-section" class="clip-section" aria-labelledby="moments-title">
+            <h2 id="moments-title"><span class="step">1</span>Pick the part</h2>
+            <p id="moments-empty" class="clip-helper">No parts were suggested for this video. Choose your own below.</p>
+            <p id="transcript-note" class="clip-helper" hidden></p>
+            <div id="moments-list" class="clip-moments"></div>
+            <details id="own-part">
+              <summary>Choose the part myself</summary>
+              <div id="cut-section">
+                <div class="clip-section-heading"><h3 id="cut-title">Play the video, then mark the start and end</h3><output id="selection-time">0.0 s selected</output></div>
+                <div class="clip-timeline">
+                  <canvas id="clip-waveform" width="700" height="76" aria-hidden="true"></canvas>
+                  <label class="visually-hidden" for="clip-seek">Seek source video</label>
+                  <input id="clip-seek" type="range" min="0" max="1" value="0" step="0.01" disabled>
+                  <div class="wave-times"><span>00:00.0</span><output id="source-time">00:00.0</output></div>
+                </div>
+                <div id="source-trim-controls" class="trim-controls">
+                  <button id="mark-start" type="button" disabled>Start here</button>
+                  <button id="mark-end" type="button" disabled>End here</button>
+                  <label>Start (seconds)<input id="clip-start" type="number" value="0" min="0" step="0.01" disabled></label>
+                  <label>End (seconds)<input id="clip-end" type="number" value="0" min="0" step="0.01" disabled></label>
+                </div>
+              </div>
+              <div id="highlights-controls" class="clip-highlights" hidden>
+                <button id="generate-highlights" type="button">Read the video and rank the parts</button>
+                <p class="clip-helper">Studio listens to each suggested part and names it. This can take a few minutes.</p>
+                <label id="transcript-label" class="clip-file-link" hidden>Use a subtitle file (SRT)<input id="source-srt" class="visually-hidden" type="file" accept=".srt,application/x-subrip,text/plain"></label>
+              </div>
+            </details>
+          </section>
+          <p id="moments-cut" class="clip-helper" hidden>Your cuts are on the timeline. Drag the edges of a clip to trim it. To pick another part, undo your cuts.</p>
+          <section class="clip-section" aria-labelledby="house-title">
+            <h2 id="house-title"><span class="step">2</span>Pick a style</h2>
+            <label class="visually-hidden">Style<select id="house-style"></select></label>
+            <div id="house-moment-step" class="house-moment-step">
+              <p id="house-moment-help" class="clip-helper"></p>
+              <button id="house-moment" type="button">Mark the pull here</button>
+              <button id="house-clear-moment" type="button" class="quiet" hidden>Clear</button>
+              <output id="house-moment-value"></output>
+            </div>
+          </section>
+          <section class="clip-section house-words" aria-labelledby="house-words-title">
+            <h2 id="house-words-title"><span class="step">3</span>Write a title</h2>
+            <label>Title on the video<textarea id="house-text" rows="2" maxlength="160"></textarea></label>
+            <div id="title-ideas" class="title-ideas" role="group" aria-label="Title ideas"></div>
+            <p class="clip-helper">Tap an idea and fill in the gaps. Keep it true to the clip. Words between *stars* get a color.</p>
+            <label>Names in this clip (optional)<input id="house-keys" maxlength="300" autocomplete="off" placeholder="Derrick Henry, Barry Sanders"></label>
+            <p class="clip-helper">Studio spells these right and colors them.</p>
+          </section>
+          <section class="clip-section">
+            <details>
+              <summary>Campaign rules to follow</summary>
+              <ul id="house-rules" class="house-rules"></ul>
+            </details>
+            <button id="house-remove" type="button" class="quiet">Remove style</button>
+            <button id="house-undo" type="button" hidden>Undo</button>
+          </section>
+          <div class="make-bar"><button id="house-apply" type="button" class="primary wide">Make my clip</button></div>
+        </div>
+        <div id="panel-captions" class="tool-panel" role="tabpanel" aria-labelledby="tab-captions" hidden>
+          <section class="clip-section" aria-labelledby="captions-title">
+            <div class="clip-section-heading"><h2 id="captions-title">Captions</h2><button id="add-caption" type="button">Add caption at playhead</button></div>
+            <div class="caption-toolbar"><p class="clip-helper">Times are relative to the start of the selected clip.</p>
+              <label>Style
+                <select id="caption-style"><option value="bold">Bold white</option><option value="clean">Clean white</option><option value="yellow">Yellow</option></select>
+              </label>
+            </div>
+            <p id="captions-empty" class="clip-helper empty-track">Add captions, import a source SRT, or transcribe the selection.</p>
+            <div id="caption-list" class="caption-list"></div>
+            <details id="transcribe-details" class="clip-transcribe">
+              <summary>Transcribe selected audio with Gemini</summary>
+              <p class="clip-helper">Gemini receives audio from the selected clip. Your API usage limits and billing apply.</p>
+              <form id="transcribe-form">
+                <label>Gemini API key <span class="clip-helper">Leave blank if Studio has a key in its environment.</span><input type="password" id="transcribe-key" autocomplete="off" spellcheck="false" maxlength="256"></label>
+                <label class="clip-inline"><input id="transcribe-consent" type="checkbox" required> Send selected audio to Gemini</label>
+                <button id="transcribe-button" type="submit" class="primary">Create captions</button>
+              </form>
+            </details>
+          </section>
+        </div>
+        <div id="panel-text" class="tool-panel" role="tabpanel" aria-labelledby="tab-text" hidden>
+          <section class="clip-section" aria-labelledby="visual-title">
+            <div class="clip-section-heading"><h2 id="visual-title">Visual layers</h2></div>
+            <div class="timeline-actions">
+              <button id="add-text-layer" type="button">Add text</button>
+              <button id="add-image-layer" type="button">Add image</button>
+              <button id="add-sticker-layer" type="button">Add sticker</button>
+            </div>
+            <input id="visual-file" class="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+            <p id="visual-empty" class="clip-helper">Text, images and stickers appear on top of your video.</p>
+            <div id="visual-list" class="composition-list"></div>
+          </section>
+        </div>
+        <div id="panel-audio" class="tool-panel" role="tabpanel" aria-labelledby="tab-audio" hidden>
+          <section class="clip-section" aria-labelledby="effects-title">
+            <div class="clip-section-heading"><h2 id="effects-title">Sound effects</h2><button id="add-effect" type="button">Add effect at playhead</button></div>
+            <p id="effects-empty" class="clip-helper empty-track">Add a pop, whoosh, ding or impact. Studio mixes it with the source audio.</p>
+            <div id="effect-list"></div>
+          </section>
+          <section class="clip-section" aria-labelledby="audio-title">
+            <div class="clip-section-heading"><h2 id="audio-title">Audio tracks</h2><button id="add-audio-track" type="button">Add audio</button></div>
+            <input id="audio-file" class="visually-hidden" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.ogg,.opus,.flac">
+            <div class="timeline-actions">
+              <label>Original audio <input id="source-volume" type="range" min="0" max="1" step=".01" value="1"></label>
+              <output id="source-volume-value">100%</output>
+              <label>Fade in (seconds)<input id="source-fade-in" type="number" min="0" step=".01" value="0"></label>
+              <label>Fade out (seconds)<input id="source-fade-out" type="number" min="0" step=".01" value="0"></label>
+            </div>
+            <div id="audio-list" class="composition-list"></div>
+          </section>
+        </div>
+        <div id="panel-more" class="tool-panel" role="tabpanel" aria-labelledby="tab-more" hidden>
+          <section class="clip-section" aria-labelledby="template-title">
+            <details id="template-panel">
+              <summary id="template-title">Editing templates</summary>
+              <p class="clip-helper">Reuse framing, color, motion, text, stickers and audio settings. Timing adjusts to the destination clip.</p>
+              <div class="composition-inspector">
+                <label>Template name<input id="template-name" maxlength="120" autocomplete="off"></label>
+                <button id="save-template" type="button">Save current settings</button>
+                <label>Saved template<select id="template-select"></select></label>
+                <div class="timeline-actions">
+                  <button id="apply-template" type="button">Apply template</button>
+                  <button id="delete-template" type="button">Delete template</button>
+                </div>
+              </div>
+            </details>
+          </section>
+          <section class="clip-section" aria-labelledby="assistant-title">
+            <details id="ai-panel">
+              <summary id="assistant-title">Editing assistant</summary>
+              <div class="composition-inspector">
+                <label>Provider
+                  <select id="ai-provider"><option value="local">Local</option><option value="gemini">Gemini</option></select>
+                </label>
+                <label id="ai-key-label" hidden>Gemini API key (optional)<input id="ai-key" type="password" autocomplete="off" maxlength="256"></label>
+                <label class="ai-wide" id="ai-consent-label" hidden>
+                  <span><input id="ai-consent" type="checkbox"> Send the prompt or script to Gemini. Edit and B-roll requests also send segment names, timing and speed. B-roll requests include overlapping caption excerpts.</span>
+                </label>
+                <label class="ai-wide">Prompt or voiceover script<textarea id="ai-prompt" rows="3" maxlength="1600" placeholder="Set clip 1 speed to 1.5×"></textarea></label>
+                <label id="ai-voice-label" hidden>Gemini voice
+                  <select id="ai-voice-choice"><option value="Kore">Kore</option><option value="Puck">Puck</option></select>
+                </label>
+                <p id="ai-local-help" class="clip-helper ai-wide">Local mode suggests edits and B-roll and uses Windows speech for voiceover. Choose Gemini to regenerate a scene.</p>
+                <p id="ai-target" class="clip-helper ai-wide"></p>
+                <div class="timeline-actions">
+                  <button id="ai-chat" type="button">Suggest edits</button>
+                  <button id="ai-broll" type="button">Suggest B-roll</button>
+                  <button id="ai-scene" type="button">Regenerate scene</button>
+                  <button id="ai-voice" type="button">Generate voiceover</button>
+                </div>
+                <p class="clip-helper ai-wide">Voiceover replacement mutes all original audio in the target range, including music. Audio before and after stays audible.</p>
+                <div id="ai-review" class="ai-wide" hidden>
+                  <h3>Review proposal</h3>
+                  <p id="ai-review-message" role="status"></p>
+                  <img id="ai-review-image" alt="Generated scene" hidden>
+                  <audio id="ai-review-audio" controls preload="metadata" hidden></audio>
+                  <div id="ai-review-list" class="composition-list"></div>
+                  <div class="timeline-actions">
+                    <button id="apply-ai" type="button" class="primary">Apply proposal</button>
+                    <button id="discard-ai" type="button">Discard proposal</button>
+                  </div>
+                </div>
+              </div>
+            </details>
+          </section>
+        </div>
+      </div>
+    </div>
+    <section class="stage" aria-label="Clip preview">
+      <div class="toasts">
+        <div id="notice" class="clip-notice" role="status" hidden></div>
+        <p id="clip-error" class="clip-error" role="alert" hidden></p>
+      </div>
+      <section id="recent" class="recent" aria-labelledby="recent-title" hidden>
+        <h2 id="recent-title">Continue where you stopped</h2>
+        <div id="recent-list"></div>
+      </section>
+      <div id="drop-zone" class="clip-screen">
+        <div id="empty-preview">
+          <svg class="icon" aria-hidden="true"><use href="#i-import"/></svg>
+          <h2>Drop a video here</h2>
+          <p>MP4, MOV, WebM, MKV and AVI up to 2 GB</p>
+          <button id="empty-import" type="button" class="primary">Browse videos</button>
+          <button id="empty-help" type="button" class="quiet">New here? Read the guide</button>
+        </div>
+        <div id="clip-frame" class="clip-frame framing-fit" hidden>
+          <canvas id="clip-backdrop" width="72" height="128" aria-hidden="true"></canvas>
+          <video id="clip-video" playsinline preload="metadata" aria-label="Selected clip preview"></video>
+          <div id="visual-preview" class="visual-preview" aria-label="Visual layers"></div>
+          <div id="house-flash" hidden></div>
+          <div id="preview-caption" class="caption-bold" hidden></div>
+        </div>
+      </div>
+      <p id="preview-unavailable" hidden>Preview unavailable for this codec. You can still cut and export an MP4.</p>
+      <div class="transport">
+        <output id="dock-clock">00:00.0</output>
+        <button id="dock-play" type="button" aria-label="Play" title="Play (Space)"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg><svg class="icon" aria-hidden="true"><use href="#i-pause"/></svg></button>
+        <label class="clip-inline"><input id="loop-clip" type="checkbox" checked disabled> Loop</label>
+        <button id="play-clip" type="button" hidden disabled>Play selection</button>
+        <output id="play-clock" hidden>00:00.0</output>
+      </div>
+    </section>
+    <aside id="help-panel" class="help-panel" aria-labelledby="help-title" hidden>
+      <div class="clip-section-heading"><h2 id="help-title" tabindex="-1">Guide</h2><button id="close-help" type="button" class="quiet">Close</button></div>
+      <p class="clip-helper">You can keep this open while you edit.</p>
+      <details open>
+        <summary>Make your first clip</summary>
+        <ol>
+          <li>Drop a video on the page.</li>
+          <li>Click a suggested part to watch it. Or open <b>Choose the part myself</b>.</li>
+          <li>Pick a style and write a title. Tap a title idea if you are stuck.</li>
+          <li>Click <b>Make my clip</b>. Studio adds the title, captions, zooms and sounds, then plays it.</li>
+          <li>Read every caption, because names are often spelled wrong. Click a caption on the video or the timeline to fix it.</li>
+          <li>Click <b>Export</b>, wait, then click <b>Download MP4</b>.</li>
+        </ol>
+        <p>Make the clip first and fine-tune after. <b>Update my clip</b> builds the title, zooms and style sounds again.</p>
+      </details>
+      <details>
+        <summary>Use the timeline</summary>
+        <ul>
+          <li><b>Move:</b> drag a block. <b>Trim:</b> drag its left or right edge.</li>
+          <li><b>Change:</b> click a block, or click the words on the video. The settings open on the right.</li>
+          <li><b>Cut the video:</b> move the orange line, click <b>Split</b>, then delete the part you do not want or drag the parts into a new order. Captions and sounds move with their part.</li>
+          <li><b>Add:</b> use the buttons above the timeline. New blocks start at the orange line.</li>
+          <li><b>See more detail:</b> drag the slider with the magnifying glass. Drag the top edge of the timeline to make it taller.</li>
+        </ul>
+        <p>Blocks snap to each other. Hold <kbd>Alt</kbd> while you drag to stop that. If a clip has a fade, color change or picture replacement, Studio renders a new preview when you press play.</p>
+      </details>
+      <details>
+        <summary>Pick a style</summary>
+        <dl>
+          <dt>Football (CLASH)</dt><dd>White title box for the first 3 seconds, short captions, green on names and numbers.</dd>
+          <dt>Modo Rips</dt><dd>One big word at a time, with a flash and sounds on the pull. Pause on the pull and click <b>Mark the pull here</b> before you make the clip.</dd>
+          <dt>Jordan Welch</dt><dd>Normal-case captions, blue on money, and a last line that points to the full video.</dd>
+          <dt>Arbiter (square)</dt><dd>Square picture on black, title above it, one word at a time.</dd>
+        </dl>
+        <p>Open <b>Campaign rules to follow</b> to see what each campaign asks for. Check the campaign page too, because rules change. The blurred opening and the color look of Modo Rips and Arbiter only show in the exported video.</p>
+      </details>
+      <details>
+        <summary>Captions and colors</summary>
+        <ul>
+          <li>Put stars around words to color them, like <code>*80 yards*</code>. This works in titles and captions of our four styles.</li>
+          <li>Names you type in <b>Names in this clip (optional)</b> are spelled right and colored for you.</li>
+          <li>Captions are made on this computer, in English only. For another language, open <b>Choose the part myself</b> and use a subtitle file.</li>
+        </ul>
+      </details>
+      <details>
+        <summary>Sounds and music</summary>
+        <ul>
+          <li><b>Add, Sound</b> puts a sound at the orange line. Choose which sound and how loud on the right.</li>
+          <li><b>Add, Music</b> adds your own audio file, such as a beat or a voice line. Studio does not make beats.</li>
+          <li>Lower the voice of the video, or fade it, in the <b>Audio</b> tab.</li>
+          <li>Exports in our four styles are set to the same loudness. Listen once with headphones before you post.</li>
+        </ul>
+      </details>
+      <details>
+        <summary>Save, export and find your files</summary>
+        <ul>
+          <li>Studio saves your work by itself a few seconds after each change. Your last clips are on the start screen. Use <b>Name project</b> to give one a name.</li>
+          <li>Downloads go to the Downloads folder of your browser. Studio also keeps a copy in <code>studio\Exports</code>.</li>
+          <li>Saved projects and their videos are in <code>studio\.clip-library</code>. Do not delete that folder.</li>
+        </ul>
+      </details>
+      <details>
+        <summary>Keyboard shortcuts</summary>
+        <table>
+          <tr><td><kbd>Space</kbd></td><td>Play or pause</td></tr>
+          <tr><td><kbd>S</kbd></td><td>Split at the orange line</td></tr>
+          <tr><td><kbd>Delete</kbd></td><td>Delete the selected block</td></tr>
+          <tr><td><kbd>Ctrl</kbd> <kbd>Z</kbd></td><td>Undo</td></tr>
+          <tr><td><kbd>Ctrl</kbd> <kbd>Y</kbd></td><td>Redo</td></tr>
+          <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Move the selected block by 0.1 seconds</td></tr>
+          <tr><td><kbd>Shift</kbd> <kbd>←</kbd> <kbd>→</kbd></td><td>Move it by 1 second</td></tr>
+          <tr><td><kbd>Esc</kbd></td><td>Cancel a drag</td></tr>
+          <tr><td><kbd>?</kbd></td><td>Open this guide</td></tr>
+        </table>
+        <p>On a video clip, the arrow keys change its place in the order.</p>
+      </details>
+      <details>
+        <summary>Fix a problem</summary>
+        <dl>
+          <dt>The page does not load</dt><dd>Open Studio with its desktop icon and keep its small window open.</dd>
+          <dt>The page looks old or broken after an update</dt><dd>Close the small Studio window, open Studio again and press <kbd>Ctrl</kbd> <kbd>F5</kbd>.</dd>
+          <dt>There are no captions</dt><dd>Studio only writes captions when it hears speech and there are none yet. To start over, remove the captions, then click <b>Update my clip</b>.</dd>
+          <dt>Someone is cut out of the picture</dt><dd>Drag the video left or right in the preview. It counts for the whole clip, so pick the best middle point or choose <b>Whole video, blurred edges</b> under Framing.</dd>
+          <dt>The preview stays black</dt><dd>Your browser cannot play that kind of video. You can still export it.</dd>
+        </dl>
+      </details>
+      <details>
+        <summary>Limits</summary>
+        <ul>
+          <li>Videos up to 2 GB, and clips up to 3 minutes.</li>
+          <li>Up to 32 video parts, 32 sounds, 16 text or picture layers, 12 flashes and 8 music tracks in one clip.</li>
+        </ul>
+      </details>
+    </aside>
+    <aside class="settings" aria-label="Settings">
+      <section class="clip-section">
+        <h2 id="dock-title">Settings</h2>
+        <div id="dock-inspector" class="dock-inspector"></div>
+        <div id="visual-inspector" class="composition-inspector" hidden></div>
+      </section>
+      <section class="clip-section" id="edit-timeline" aria-labelledby="edit-timeline-title" hidden>
+        <div class="clip-section-heading"><h2 id="edit-timeline-title">Selected clip</h2><output id="edit-duration"></output></div>
+        <div id="timeline-inspector" class="timeline-inspector" hidden>
+          <label>Source in (seconds)<input id="timeline-in" type="number" min="0" step=".001"></label>
+          <label>Source out (seconds)<input id="timeline-out" type="number" min="0" step=".001"></label>
+          <button id="timeline-split" type="button">Split at playhead</button>
+          <button id="timeline-replace" type="button">Replace visual</button>
+          <button id="timeline-restore" type="button">Restore visual</button>
+          <button id="timeline-delete" type="button">Delete segment</button>
+          <p id="timeline-replacement-name" class="clip-helper" hidden></p>
+        </div>
+        <div id="segment-motion" hidden>
+          <details id="segment-look">
+            <summary>Speed, transition and color</summary>
+            <div class="composition-inspector">
+              <label>Speed (×)<input id="timeline-speed" type="number" min=".5" max="2" step=".01" value="1"></label>
+              <label>Incoming transition
+                <select id="timeline-transition">
+                  <option value="">None</option>
+                  <option value="black">Fade through black</option>
+                  <option value="white">Fade through white</option>
+                </select>
+              </label>
+              <label>Transition duration (seconds)<input id="timeline-transition-duration" type="number" min=".05" max="2" step=".01" value=".3"></label>
+              <label>Brightness offset<input id="timeline-brightness" type="number" min="-.5" max=".5" step=".01" value="0"></label>
+              <label>Contrast (×)<input id="timeline-contrast" type="number" min=".5" max="2" step=".01" value="1"></label>
+              <label>Saturation (×)<input id="timeline-saturation" type="number" min="0" max="2" step=".01" value="1"></label>
+            </div>
+          </details>
+          <details id="segment-keyframes">
+            <summary>Pan and zoom keyframes</summary>
+            <p class="clip-helper" id="keyframe-help">Place the playhead inside the selected segment, then add a keyframe. Increase scale above 1× to pan.</p>
+            <button id="add-keyframe" type="button" aria-describedby="keyframe-help">Add keyframe at playhead</button>
+            <div id="keyframe-list" class="composition-list"></div>
+          </details>
+        </div>
+      </section>
+      <section class="clip-section">
+        <div class="clip-section-heading"><h2>Frame</h2><output id="ratio-display">9:16</output></div>
+        <div id="framing-controls" class="clip-framing" hidden>
+          <label>Framing
+            <select id="clip-framing">
+              <option value="fit">Whole video, blurred edges</option>
+              <option value="crop">Fill the screen</option>
+              <option value="square">Square</option>
+              <option value="stage">Square on black</option>
+              <option value="original">Same as the original</option>
+            </select>
+          </label>
+          <label id="focus-control" hidden>Horizontal crop <output id="focus-value">50%</output>
+            <input id="clip-focus" type="range" min="0" max="100" value="50">
+          </label>
+        </div>
+      </section>
+    </aside>
+  </main>
+  <section id="dock" class="dock" aria-label="Timeline" hidden>
+    <div id="dock-resize" class="dock-resize" role="separator" aria-orientation="horizontal" aria-label="Timeline height" tabindex="0"></div>
+    <div class="dock-bar">
+      <button id="timeline-undo" type="button" class="quiet" aria-label="Undo" title="Undo (Ctrl+Z)"><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg></button>
+      <button id="timeline-redo" type="button" class="quiet" aria-label="Redo" title="Redo (Ctrl+Y)"><svg class="icon" aria-hidden="true"><use href="#i-redo"/></svg></button>
+      <span class="dock-rule"></span>
+      <button id="dock-split" type="button" class="quiet" title="Split at the playhead (S)"><svg class="icon" aria-hidden="true"><use href="#i-split"/></svg>Split</button>
+      <button id="dock-delete" type="button" class="quiet" title="Delete what is selected (Delete)"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>Delete</button>
+      <span class="dock-rule"></span>
+      <span class="dock-add" role="group" aria-label="Add to the timeline">
+        <span aria-hidden="true">Add</span>
+        <button id="dock-text" type="button" title="Add text" class="quiet"><svg class="icon" aria-hidden="true"><use href="#i-text"/></svg>Text</button>
+        <button id="dock-caption" type="button" title="Add a caption" class="quiet"><svg class="icon" aria-hidden="true"><use href="#i-captions"/></svg>Caption</button>
+        <button id="dock-zoom" type="button" title="Add a zoom" class="quiet"><svg class="icon" aria-hidden="true"><use href="#i-zoom"/></svg>Zoom</button>
+        <button id="dock-flash" type="button" title="Add a flash" class="quiet"><svg class="icon" aria-hidden="true"><use href="#i-flash"/></svg>Flash</button>
+        <button id="dock-sound" type="button" title="Add a sound" class="quiet"><svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg>Sound</button>
+        <button id="dock-music" type="button" title="Add music" class="quiet"><svg class="icon" aria-hidden="true"><use href="#i-audio"/></svg>Music</button>
+        <button id="add-timeline-media" type="button" title="Add another video" class="quiet"><svg class="icon" aria-hidden="true"><use href="#i-video"/></svg>Video</button>
+      </span>
+      <label class="dock-scale" title="Zoom the timeline"><svg class="icon" aria-hidden="true"><use href="#i-zoom"/></svg><span class="visually-hidden">Zoom the timeline</span><input id="dock-scale" type="range" min="0" max="100" value="0"></label>
+      <button id="dock-toggle" type="button" class="quiet" aria-label="Hide or show the timeline" title="Hide or show the timeline" aria-expanded="true" aria-controls="dock-body"><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+      <input id="timeline-media" class="visually-hidden" type="file" accept="video/*,.mkv,.avi" tabindex="-1">
+      <input id="timeline-replacement" class="visually-hidden" type="file" accept="video/*,image/*,.mkv,.avi" tabindex="-1">
+    </div>
+    <div id="dock-body">
+      <div id="dock-scroll" class="dock-scroll">
+        <div id="dock-canvas" class="dock-canvas">
+          <div id="dock-ruler" class="dock-ruler"></div>
+          <div id="dock-lanes"></div>
+          <div id="dock-guide" class="dock-guide" hidden></div>
+          <div id="dock-head" class="dock-head" aria-hidden="true"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <dialog id="clip-project-dialog" class="clip-project-dialog" aria-labelledby="clip-project-title">
+    <form id="clip-project-form">
+      <h2 id="clip-project-title">Open clipping project</h2>
+      <label id="clip-project-select-label">Saved project<select id="clip-project-id"></select></label>
+      <label id="clip-project-name-label" hidden>Project name<input id="clip-project-name" maxlength="120" autocomplete="off"></label>
+      <div class="timeline-actions">
+        <button id="close-clip-project" type="button">Cancel</button>
+        <button id="clip-project-submit" type="submit" class="primary">Open project</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
