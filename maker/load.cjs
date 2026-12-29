@@ -55,7 +55,7 @@ function painter(film,captionList,timing,zoom=1){
     const i=Math.max(0,film.shots.findLastIndex(s=>s.from<=t+1e-6)),q=t-film.shots[i].from;
     if(film.wipes[i]&&q<.22){if(!old.has(i))old.set(i,still(film.shots[i].from-.02,i-1));wipe(smooth(q/.22),old.get(i),true);}
     const p=smooth((t-timing.loopEnd+.24)/.22);if(p>0)wipe(p,opening,false);
-    if(withCaption&&t<timing.loopStart){const c=captionList.find(c=>t>=c.from&&t<c.to);if(c){ // each caption rises the last few pixels into place
+    if(withCaption&&t<timing.loopEnd-.24){const c=captionList.find(c=>t>=c.from&&t<c.to);if(c){ // each caption rises the last few pixels into place
       const up=(1-Math.min(1,(t-c.from)/.12))**3;ctx.save();ctx.imageSmoothingEnabled=false;ctx.translate(0,Math.round(7*up*zoom));ctx.scale(zoom,zoom);captions.paint(ctx,c,360,640);ctx.restore();}}
     return canvas;
   };

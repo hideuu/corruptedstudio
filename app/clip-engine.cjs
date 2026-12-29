@@ -8,7 +8,6 @@ const ffmpeg = path.join(__dirname, 'ffmpeg.exe');
 const inputs = [
   '-protocol_whitelist', 'file,pipe',
   '-format_whitelist', 'mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,avi,mpeg,mpegts,flv',
-  '-enable_drefs', '0',
 ];
 const clipLimit = 180;
 const clipSampleRate = 44100;
@@ -485,7 +484,7 @@ async function render(file, dir, settings) {
     const height = Math.max(1, Math.round(frame.height * layer.height));
     const x = Math.round(frame.width * layer.x);
     const y = Math.round(frame.height * layer.y);
-    graph.push(`[${index}:v:0]scale=${width}:${height},setsar=1,format=rgba,colorchannelmixer=aa=${layer.opacity}[layer${index}]`);
+    graph.push(`[${index}:v:0]${layer.motion ? playSheet(layer) : ''}scale=${width}:${height},setsar=1,format=rgba,colorchannelmixer=aa=${layer.opacity}[layer${index}]`);
     graph.push(`${video}[layer${index}]overlay=x=${x}:y=${y}:format=auto:enable='gte(t,${layer.start})*lt(t,${layer.end})'[with${index}]`);
     video = `[with${index}]`;
   }
@@ -604,6 +603,19 @@ async function checkImage(file) {
     '-frames:v', '1', '-an', '-f', 'null', '-'], { timeout: 30000 });
 }
 
+// A motion graphic is one picture with all its frames. Keep the picture in memory and show one frame of it at a time.
+function playSheet({ motion, start, end }) {
+  const hold = 'loop=loop=-1:size=1:start=0,settb=1/30,setpts=N,';
+  if (motion.slide) {
+    const share = `clip((t-${start})/${end - start},0,1)`;
+    return `${hold}crop=w=iw/2:h=ih:x='iw/2*(1-${share})':y=0,`;
+  }
+  const { fps, enter, leave, columns, rows } = motion;
+  const goes = `floor((t-${end - leave / fps})*${fps}+0.01)`;
+  const frame = `if(gte(t,${end - leave / fps}),min(${enter + leave},${enter + 1}+${goes}),clip(floor((t-${start})*${fps}+0.01),0,${enter}))`;
+  return `${hold}crop=w=iw/${columns}:h=ih/${rows}:x='iw/${columns}*mod(${frame},${columns})':y='ih/${rows}*floor((${frame})/${columns})':exact=1,`;
+}
+
 function motionExpression(keys, property) {
   let expression = String(keys.at(-1)[property]);
   for (let index = keys.length - 2; index >= 0; index--) {
@@ -682,4 +694,4 @@ async function compose(segments, output) {
   { timeout: 900000, error: 'The timeline could not be assembled. Check the source videos and replacement pictures.' });
 }
 
-module.exports = { analyze, analyzeAudio, compose, checkImage, render, extractSpeechAudio };
+module.exports = { probe, analyze, analyzeAudio, compose, checkImage, render, extractSpeechAudio };

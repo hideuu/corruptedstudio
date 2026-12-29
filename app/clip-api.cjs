@@ -11,7 +11,7 @@ const maxSources = 4;
 const uuid = '[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}';
 const sourceRoute = new RegExp(`^/api/clips/source/(${uuid})$`);
 const aiRoute = /^\/api\/clips\/ai\/(image|voice|broll|chat)$/u;
-const storageRoute = /^\/api\/clips\/(?:project\/(?:save|load|list)|template\/(?:save|load|list|delete))$/u;
+const storageRoute = /^\/api\/clips\/(?:project\/(?:save|load|list)|template\/(?:save|load|list|delete)|style\/(?:save|list|delete))$/u;
 const sourceMime = new Map([
   ['.mp4', 'video/mp4'],
   ['.m4v', 'video/mp4'],
@@ -71,6 +71,18 @@ function layerTime(layer, length) {
   return { start, end };
 }
 
+// How to play a motion graphic: every frame is on one picture. See clip-graphics.js.
+function layerMotion(motion) {
+  if (motion == null) return undefined;
+  if (motion.slide === true) return { slide: true };
+  const whole = (value, min, max) => {
+    if (!Number.isInteger(value)) throw new ClipError(400, 'The motion graphic is not valid.');
+    return bounded(value, min, max, 'Motion graphic');
+  };
+  const { fps, enter, leave, columns, rows } = motion;
+  return { fps: whole(fps, 10, 60), enter: whole(enter, 0, 120), leave: whole(leave, 0, 60), columns: whole(columns, 1, 120), rows: whole(rows, 1, 120) };
+}
+
 function fadeDuration(value, length, label) {
   return Math.min(length, bounded(value ?? 0, 0, 180, label));
 }
@@ -124,6 +136,7 @@ module.exports = function createClipApi({ origin, exportsRoot, json, stream, bod
   const projectRoot = path.join(library, 'projects');
   const templateRoot = path.join(library, 'templates');
   const sourceRoot = path.join(library, 'media');
+  const styleRoot = path.join(library, 'styles');
   const validId = new RegExp(`^${uuid}$`);
   const engine = require('./clip-engine.cjs');
   const sources = new Map();
@@ -250,7 +263,7 @@ module.exports = function createClipApi({ origin, exportsRoot, json, stream, bod
         ...time, file: source.file,
         x: bounded(layer.x, -1, 1, 'Layer x'), y: bounded(layer.y, -1, 1, 'Layer y'),
         width: bounded(layer.width, .0001, 2, 'Layer width'), height: bounded(layer.height, .0001, 2, 'Layer height'),
-        opacity: bounded(layer.opacity ?? 1, 0, 1, 'Layer opacity'),
+        opacity: bounded(layer.opacity ?? 1, 0, 1, 'Layer opacity'), motion: layerMotion(layer.motion),
       };
     }));
     const audio = await Promise.all(audioTracks.map(async (track) => {
@@ -270,6 +283,96 @@ module.exports = function createClipApi({ origin, exportsRoot, json, stream, bod
       audioTracks: audio, sourceVolume: bounded(sourceVolume, 0, 1, 'Source volume'),
       sourceFadeIn: fadeDuration(input.sourceFadeIn, length, 'Source fade in'),
       sourceFadeOut: fadeDuration(input.sourceFadeOut, length, 'Source fade out') };
+  }
+
+  // Styles that were copied from a video. They join the built-in ones, so the export can use them.
+  const customStyle = /^my-([a-f0-9-]{36})$/u;
+  function addStyle(uuidPart, saved) {
+    const style = { ...require('./clip-style-copy.cjs').cleanStyle(saved), hidden: saved.hidden === true };
+    require('./clip-styles.js').styles[`my-${uuidPart}`] = style;
+    return { id: `my-${uuidPart}`, style };
+  }
+
+  async function savedStyles() {
+    const entries = await fsp.readdir(styleRoot).catch((error) => {
+      if (error.code === 'ENOENT') return [];
+      throw error;
+    });
+    const found = await Promise.all(entries.map(async (entry) => {
+      const id = path.basename(entry, '.json');
+      if (!entry.endsWith('.json') || !validId.test(id)) return;
+      try {
+        const file = path.join(styleRoot, entry);
+        const [data, stat] = await Promise.all([fsp.readFile(file, 'utf8'), fsp.stat(file)]);
+        return { ...addStyle(id, JSON.parse(data)), made: stat.birthtimeMs };
+      } catch (error) {
+        console.error(`The saved style ${entry} could not be read:`, error.message);
+      }
+    }));
+    return found.filter(Boolean).sort((a, b) => a.made - b.made).map(({ id, style }) => ({ id, style }));
+  }
+  const stylesLoaded = savedStyles().catch((error) => console.error('Saved styles could not be read:', error.message));
+
+  async function styleAction(input, pathname, res) {
+    if (pathname.endsWith('/list')) return json(res, 200, { styles: await savedStyles(), links: require('./clip-link.cjs').ready() });
+    const remove = pathname.endsWith('/delete');
+    const id = input?.id === undefined && !remove ? randomUUID() : customStyle.exec(input?.id)?.[1];
+    if (!id || !validId.test(id)) throw new ClipError(400, 'Choose one of your own styles.');
+    const file = path.join(styleRoot, `${id}.json`);
+    let saved = input?.style;
+    if (remove) {
+      // Hidden, not erased, so older projects that use it still open and export.
+      try { saved = { ...JSON.parse(await fsp.readFile(file, 'utf8')), hidden: true }; }
+      catch { throw new ClipError(404, 'That style was not found.'); }
+    }
+    if (!saved || typeof saved !== 'object' || Array.isArray(saved)) throw new ClipError(400, 'The style is missing.');
+    const { hidden, ...style } = addStyle(id, saved).style;
+    await fsp.mkdir(styleRoot, { recursive: true });
+    const pending = path.join(styleRoot, `${randomUUID()}.tmp`);
+    try {
+      await fsp.writeFile(pending, JSON.stringify({ ...style, hidden }), { flag: 'wx' });
+      await fsp.rename(pending, file);
+    } finally {
+      await fsp.rm(pending, { force: true });
+    }
+    return json(res, 200, { id: `my-${id}`, style: { ...style, hidden } });
+  }
+
+  // The video is only read. It is deleted again as soon as the style is known.
+  async function copyStyle(req, res) {
+    const length = Number(req.headers['content-length']);
+    if (!Number.isSafeInteger(length) || length <= 0 || length > uploadLimit) throw new ClipError(413, 'Choose a video up to 2 GB.');
+    const extension = path.extname(uploadName(req)).toLowerCase();
+    if (!sourceMime.get(extension)?.startsWith('video/')) throw new ClipError(400, 'Choose a video file, such as MP4 or MOV.');
+    const dir = await fsp.mkdtemp(path.join(tmpdir(), 'corruptedbit-style-'));
+    tempDirs.add(dir);
+    const file = path.join(dir, `source${extension}`);
+    try {
+      await pipeline(req, fs.createWriteStream(file, { flags: 'wx' }));
+      const result = await require('./clip-style-copy.cjs').copyStyle(file, await engine.probe(file));
+      return json(res, 200, result);
+    } catch (error) {
+      if (res.destroyed) return;
+      console.error('Copying a style failed:', error.message);
+      throw new ClipError(422, /^Choose /u.test(error.message) ? error.message : 'Studio could not read this video. Try an MP4 file.');
+    } finally {
+      await clearTemp(dir);
+    }
+  }
+
+  async function copyLinkedStyle(link, res) {
+    const dir = await fsp.mkdtemp(path.join(tmpdir(), 'corruptedbit-style-'));
+    tempDirs.add(dir);
+    try {
+      const file = await require('./clip-link.cjs').fetchVideo(link, dir);
+      return json(res, 200, await require('./clip-style-copy.cjs').copyStyle(file, await engine.probe(file)));
+    } catch (error) {
+      if (res.destroyed) return;
+      console.error('Copying a style from a link failed:', error.message);
+      throw new ClipError(422, /^Choose /u.test(error.message) ? error.message : 'Studio could not read this video. Save it as a file and choose that instead.');
+    } finally {
+      await clearTemp(dir);
+    }
   }
 
   async function projectAction(input, pathname, res) {
@@ -325,6 +428,17 @@ module.exports = function createClipApi({ origin, exportsRoot, json, stream, bod
       await fsp.rm(pending, { force: true });
     }
     return json(res, 200, { id, [key]: project });
+  }
+
+  // Notes for an AI, and the answers that come back. See clip-notes.cjs.
+  async function noteAction(action, input) {
+    const tool = require('./clip-notes.cjs');
+    const id = String(input.id);
+    if (action === 'request') return { text: tool.requestText(library, id, await tool.readProject(library, id)) };
+    if (action === 'answer') return tool.takeAnswer(library, id, String(input.text));
+    if (action === 'check') return { answer: await tool.waitingAnswer(library, id) };
+    await tool.clearAnswer(library, id);
+    return {};
   }
 
   async function aiAction(action, input, res) {
@@ -503,17 +617,49 @@ module.exports = function createClipApi({ origin, exportsRoot, json, stream, bod
         try { return await upload(req, res); }
         finally { active--; }
       }
+      if (pathname === '/api/clips/style/copy') {
+        if (active >= 2) throw new ClipError(429, 'Wait for a clipping task to finish.');
+        active++;
+        try { return await copyStyle(req, res); }
+        finally { active--; }
+      }
+      if (pathname === '/api/clips/notes/voice') {
+        const length = Number(req.headers['content-length']);
+        if (!Number.isSafeInteger(length) || length <= 0 || length > 12 * 1024 ** 2) throw new ClipError(413, 'Keep a spoken note under 45 seconds.');
+        if (active >= 2) throw new ClipError(429, 'Wait for a clipping task to finish.');
+        active++;
+        try {
+          const chunks = [];
+          for await (const chunk of req) chunks.push(chunk);
+          return json(res, 200, { text: await require('./clip-notes.cjs').hearNote(Buffer.concat(chunks)) });
+        } catch (error) {
+          console.error('A spoken note failed:', error.message);
+          throw new ClipError(422, 'Studio could not write down that recording. Try again, or type the note.');
+        } finally { active--; }
+      }
       const aiMatch = aiRoute.exec(pathname);
+      const note = /^\/api\/clips\/notes\/(request|answer|check|done)$/u.exec(pathname)?.[1];
       const storage = storageRoute.test(pathname);
-      if (!aiMatch && !storage && !['/api/clips/remove', '/api/clips/export', '/api/clips/transcribe',
-        '/api/clips/compose', '/api/clips/highlights', '/api/clips/words'].includes(pathname)) {
+      if (!aiMatch && !storage && !note && !['/api/clips/remove', '/api/clips/export', '/api/clips/transcribe',
+        '/api/clips/compose', '/api/clips/highlights', '/api/clips/words', '/api/clips/pauses', '/api/clips/style/link'].includes(pathname)) {
         throw new ClipError(404, 'Clipping action not found.');
       }
       let input;
       try { input = await body(req, storage ? 4 * 1024 ** 2 : 256 * 1024,
         'Shorten the project data and try again.'); }
       catch (error) { throw new ClipError(400, error.message); }
-      if (storage) return await projectAction(input, pathname, res);
+      if (storage) return await (pathname.startsWith('/api/clips/style/') ? styleAction : projectAction)(input, pathname, res);
+      if (note) {
+        try { return json(res, 200, await noteAction(note, input || {})); }
+        catch (error) { throw new ClipError(422, error.message); }
+      }
+      if (pathname === '/api/clips/style/link') {
+        if (active >= 2) throw new ClipError(429, 'Wait for a clipping task to finish.');
+        active++;
+        try { return await copyLinkedStyle(input?.link, res); }
+        finally { active--; }
+      }
+      await stylesLoaded;
       if (aiMatch) {
         if (active >= 2) throw new ClipError(429, 'Wait for a clipping task to finish.');
         active++;
@@ -545,6 +691,15 @@ module.exports = function createClipApi({ origin, exportsRoot, json, stream, bod
           try {
             const captions = await require('./clip-highlights.cjs').transcribeWords(source, start, end, input.names);
             return json(res, 200, { captions });
+          } catch (error) {
+            throw new ClipError(422, error.message);
+          }
+        }
+        if (pathname === '/api/clips/pauses') {
+          const { start, end } = selectRange(input, source.media.duration);
+          if (!source.media.hasAudio) return json(res, 200, { cuts: [], steady: true });
+          try {
+            return json(res, 200, await require('./clip-pauses.cjs').findDeadAir(source, start, end));
           } catch (error) {
             throw new ClipError(422, error.message);
           }

@@ -6,8 +6,12 @@
   <title>Whop Clipping | Corrupted.bit Studio</title>
   <link rel="stylesheet" href="/clips.css">
   <script src="/clip-styles.js" defer></script>
+  <script src="/clip-graphics.js" defer></script>
   <script src="/clips.js" defer></script>
   <script src="/clip-timeline.js" defer></script>
+  <script src="/clip-copy.js" defer></script>
+  <script src="/clip-note-rules.js" defer></script>
+  <script src="/clip-notes.js" defer></script>
 </head>
 <body>
   <svg class="icon-sprite" aria-hidden="true">
@@ -26,6 +30,8 @@
     <symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4M11 8.5v5M8.5 11h5"/></symbol>
     <symbol id="i-flash" viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></symbol>
     <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10zM16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24"><path d="M5 4h14v11l-5 5H5zM14 20v-5h5M8.5 9h7M8.5 13h4"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M4 17l5-5 4 4 3-3 4 4"/><circle cx="15.5" cy="9.5" r="1.3"/></symbol>
     <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 11l6-4v10l-6-4z"/></symbol>
     <symbol id="i-import" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M4 19h16"/></symbol>
     <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-1 .7-1.5 1.2-1.5 2.3M12 17v.1"/></symbol>
@@ -64,6 +70,7 @@
         <button id="tab-captions" type="button" role="tab" aria-controls="panel-captions" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-captions"/></svg><span>Captions</span></button>
         <button id="tab-text" type="button" role="tab" aria-controls="panel-text" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-text"/></svg><span>Text</span></button>
         <button id="tab-audio" type="button" role="tab" aria-controls="panel-audio" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-audio"/></svg><span>Audio</span></button>
+        <button id="tab-notes" type="button" role="tab" aria-controls="panel-notes" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-note"/></svg><span>Notes</span></button>
         <button id="tab-more" type="button" role="tab" aria-controls="panel-more" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-more"/></svg><span>More</span></button>
       </div>
       <div class="tool-panels">
@@ -98,9 +105,18 @@
             </details>
           </section>
           <p id="moments-cut" class="clip-helper" hidden>Your cuts are on the timeline. Drag the edges of a clip to trim it. To pick another part, undo your cuts.</p>
+          <div class="tight-bar">
+            <button id="remove-pauses" type="button" class="wide" disabled>Remove dead air</button>
+            <p class="clip-helper">Cuts long pauses, and ums that stand alone. You can undo it.</p>
+          </div>
           <section class="clip-section" aria-labelledby="house-title">
             <h2 id="house-title"><span class="step">2</span>Pick a style</h2>
             <label class="visually-hidden">Style<select id="house-style"></select></label>
+            <div id="own-style" class="own-style" hidden>
+              <button id="change-style" type="button">Change this style</button>
+              <button id="delete-style" type="button" class="quiet">Remove it</button>
+            </div>
+            <button id="copy-style" type="button" class="wide copy-style">Copy a style from a video</button>
             <div id="house-moment-step" class="house-moment-step">
               <p id="house-moment-help" class="clip-helper"></p>
               <button id="house-moment" type="button">Mark the pull here</button>
@@ -148,6 +164,11 @@
           </section>
         </div>
         <div id="panel-text" class="tool-panel" role="tabpanel" aria-labelledby="tab-text" hidden>
+          <section class="clip-section" aria-labelledby="graphics-title">
+            <h2 id="graphics-title">Motion graphics</h2>
+            <p class="clip-helper">Click one to add it at the orange line. Change its words on the right, and drag it on the video.</p>
+            <div id="graphic-list" class="graphic-list" role="group" aria-label="Motion graphics"></div>
+          </section>
           <section class="clip-section" aria-labelledby="visual-title">
             <div class="clip-section-heading"><h2 id="visual-title">Visual layers</h2></div>
             <div class="timeline-actions">
@@ -176,6 +197,31 @@
               <label>Fade out (seconds)<input id="source-fade-out" type="number" min="0" step=".01" value="0"></label>
             </div>
             <div id="audio-list" class="composition-list"></div>
+          </section>
+        </div>
+        <div id="panel-notes" class="tool-panel" role="tabpanel" aria-labelledby="tab-notes" hidden>
+          <section class="clip-section" aria-labelledby="notes-title">
+            <h2 id="notes-title">Notes for changes</h2>
+            <p class="clip-helper">Put the orange line on a spot and say what should change there. Only that part changes.</p>
+            <div class="timeline-actions">
+              <button id="add-note" type="button">Write a note</button>
+              <button id="speak-note" type="button">Speak a note</button>
+            </div>
+            <p id="notes-empty" class="clip-helper">No notes yet.</p>
+            <div id="notes-list" class="composition-list notes-list"></div>
+          </section>
+          <section id="notes-send" class="clip-section" hidden>
+            <button id="do-notes" type="button" class="wide">Do the simple ones now, without AI</button>
+            <button id="copy-notes" type="button" class="primary wide">Copy request for Claude or Codex</button>
+            <p class="clip-helper">Paste it into Claude Code or Codex on this PC. The changes show up here when it is done. The request holds your notes and captions. An AI on this PC may also open the video file.</p>
+            <p id="notes-waiting" class="clip-helper notes-waiting" role="status" hidden>Waiting for the answer. You can keep editing.</p>
+            <details id="notes-answer-box">
+              <summary>Using an AI chat in the browser?</summary>
+              <p class="clip-helper">Paste the request there, then copy its whole answer into this box.</p>
+              <label class="visually-hidden" for="notes-answer">Answer from the AI</label>
+              <textarea id="notes-answer" rows="4" maxlength="60000"></textarea>
+              <button id="paste-notes" type="button">Use this answer</button>
+            </details>
           </section>
         </div>
         <div id="panel-more" class="tool-panel" role="tabpanel" aria-labelledby="tab-more" hidden>
@@ -250,6 +296,7 @@
           <h2>Drop a video here</h2>
           <p>MP4, MOV, WebM, MKV and AVI up to 2 GB</p>
           <button id="empty-import" type="button" class="primary">Browse videos</button>
+          <button id="empty-copy-style" type="button" class="quiet">Copy a style from a video</button>
           <button id="empty-help" type="button" class="quiet">New here? Read the guide</button>
         </div>
         <div id="clip-frame" class="clip-frame framing-fit" hidden>
@@ -277,6 +324,7 @@
         <ol>
           <li>Drop a video on the page.</li>
           <li>Click a suggested part to watch it. Or open <b>Choose the part myself</b>.</li>
+          <li>Click <b>Remove dead air</b> if the person talking pauses a lot. Listen to the cuts once.</li>
           <li>Pick a style and write a title. Tap a title idea if you are stuck.</li>
           <li>Click <b>Make my clip</b>. Studio adds the title, captions, zooms and sounds, then plays it.</li>
           <li>Read every caption, because names are often spelled wrong. Click a caption on the video or the timeline to fix it.</li>
@@ -290,10 +338,29 @@
           <li><b>Move:</b> drag a block. <b>Trim:</b> drag its left or right edge.</li>
           <li><b>Change:</b> click a block, or click the words on the video. The settings open on the right.</li>
           <li><b>Cut the video:</b> move the orange line, click <b>Split</b>, then delete the part you do not want or drag the parts into a new order. Captions and sounds move with their part.</li>
+          <li><b>Remove dead air:</b> this button in the <b>Make</b> tab cuts pauses of about half a second or more, and an "um" or "uh" with quiet around it. It leaves an "um" that runs into the next word, because cutting it would damage that word. It cannot find pauses under music or a crowd.</li>
           <li><b>Add:</b> use the buttons above the timeline. New blocks start at the orange line.</li>
           <li><b>See more detail:</b> drag the slider with the magnifying glass. Drag the top edge of the timeline to make it taller.</li>
         </ul>
         <p>Blocks snap to each other. Hold <kbd>Alt</kbd> while you drag to stop that. If a clip has a fade, color change or picture replacement, Studio renders a new preview when you press play.</p>
+      </details>
+      <details>
+        <summary>Graphics and extra footage</summary>
+        <ul>
+          <li><b>Graphic:</b> adds a name tag, a number that counts up, a list, a "this or that" card, a circle, an arrow or a progress bar at the orange line. Change the words on the right and drag it on the video. Press play to see it move.</li>
+          <li><b>B-roll:</b> pick a video or picture. It covers up to 3 seconds from the orange line while the voice keeps playing. Drag the edges of its block to trim it. Click the block, then <b>Restore visual</b> to take it off.</li>
+        </ul>
+        <p>Only use footage that your campaign allows.</p>
+      </details>
+      <details>
+        <summary>Leave notes for changes</summary>
+        <ol>
+          <li>Put the orange line on a spot and click <b>Note</b>, or press <kbd>N</kbd>. Say what should change. You can also click <b>Speak a note</b> and say it in English.</li>
+          <li>Simple notes, such as "zoom in slowly and add a whoosh", "cut this" or "make it 1.5x", work without AI. Click <b>Do it now</b>.</li>
+          <li>For the rest, click <b>Copy request for Claude or Codex</b> and paste it into Claude Code or Codex on this PC. The changes appear here by themselves.</li>
+          <li>With an AI chat in the browser, paste the request there and copy its answer back into the <b>Notes</b> tab.</li>
+        </ol>
+        <p>Only the parts with a note can change, and one undo brings everything back.</p>
       </details>
       <details>
         <summary>Pick a style</summary>
@@ -306,9 +373,18 @@
         <p>Open <b>Campaign rules to follow</b> to see what each campaign asks for. Check the campaign page too, because rules change. The blurred opening and the color look of Modo Rips and Arbiter only show in the exported video.</p>
       </details>
       <details>
+        <summary>Copy a style from a video</summary>
+        <ol>
+          <li>Save the video whose look you like to your PC as a file. If the window that opens has a box for a link, you can paste that instead.</li>
+          <li>Click <b>Copy a style from a video</b> under the styles and pick the file. Reading takes up to a minute.</li>
+          <li>Compare the two pictures, fix what looks off, then click <b>Save style</b>. It joins your styles for every new clip.</li>
+        </ol>
+        <p>Studio copies the caption font, size, colors, place and rhythm, the title, the framing, zooms and flashes. It uses the closest of its three fonts. It does not copy music, sounds, stickers or the order of the shots. Click your style, then <b>Change this style</b> to adjust it later.</p>
+      </details>
+      <details>
         <summary>Captions and colors</summary>
         <ul>
-          <li>Put stars around words to color them, like <code>*80 yards*</code>. This works in titles and captions of our four styles.</li>
+          <li>Put stars around words to color them, like <code>*80 yards*</code>. This works in titles and captions of our four styles and your own.</li>
           <li>Names you type in <b>Names in this clip (optional)</b> are spelled right and colored for you.</li>
           <li>Captions are made on this computer, in English only. For another language, open <b>Choose the part myself</b> and use a subtitle file.</li>
         </ul>
@@ -319,7 +395,7 @@
           <li><b>Add, Sound</b> puts a sound at the orange line. Choose which sound and how loud on the right.</li>
           <li><b>Add, Music</b> adds your own audio file, such as a beat or a voice line. Studio does not make beats.</li>
           <li>Lower the voice of the video, or fade it, in the <b>Audio</b> tab.</li>
-          <li>Exports in our four styles are set to the same loudness. Listen once with headphones before you post.</li>
+          <li>Exports in a style are set to the same loudness. Listen once with headphones before you post.</li>
         </ul>
       </details>
       <details>
@@ -437,15 +513,19 @@
       <span class="dock-add" role="group" aria-label="Add to the timeline">
         <span aria-hidden="true">Add</span>
         <button id="dock-text" type="button" title="Add text" class="quiet"><svg class="icon" aria-hidden="true"><use href="#i-text"/></svg>Text</button>
+        <button id="dock-graphic" type="button" title="Add a motion graphic" class="quiet"><svg class="icon" aria-hidden="true"><use href="#i-moments"/></svg>Graphic</button>
         <button id="dock-caption" type="button" title="Add a caption" class="quiet"><svg class="icon" aria-hidden="true"><use href="#i-captions"/></svg>Caption</button>
         <button id="dock-zoom" type="button" title="Add a zoom" class="quiet"><svg class="icon" aria-hidden="true"><use href="#i-zoom"/></svg>Zoom</button>
         <button id="dock-flash" type="button" title="Add a flash" class="quiet"><svg class="icon" aria-hidden="true"><use href="#i-flash"/></svg>Flash</button>
         <button id="dock-sound" type="button" title="Add a sound" class="quiet"><svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg>Sound</button>
         <button id="dock-music" type="button" title="Add music" class="quiet"><svg class="icon" aria-hidden="true"><use href="#i-audio"/></svg>Music</button>
+        <button id="dock-broll" type="button" title="Show other footage while the voice keeps playing" class="quiet"><svg class="icon" aria-hidden="true"><use href="#i-image"/></svg>B-roll</button>
         <button id="add-timeline-media" type="button" title="Add another video" class="quiet"><svg class="icon" aria-hidden="true"><use href="#i-video"/></svg>Video</button>
+        <button id="dock-note" type="button" class="quiet" title="Write a note about this spot (N)"><svg class="icon" aria-hidden="true"><use href="#i-note"/></svg>Note</button>
       </span>
       <label class="dock-scale" title="Zoom the timeline"><svg class="icon" aria-hidden="true"><use href="#i-zoom"/></svg><span class="visually-hidden">Zoom the timeline</span><input id="dock-scale" type="range" min="0" max="100" value="0"></label>
       <button id="dock-toggle" type="button" class="quiet" aria-label="Hide or show the timeline" title="Hide or show the timeline" aria-expanded="true" aria-controls="dock-body"><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+      <input id="broll-file" class="visually-hidden" type="file" accept="video/*,image/png,image/jpeg,image/webp,.mkv,.avi" tabindex="-1">
       <input id="timeline-media" class="visually-hidden" type="file" accept="video/*,.mkv,.avi" tabindex="-1">
       <input id="timeline-replacement" class="visually-hidden" type="file" accept="video/*,image/*,.mkv,.avi" tabindex="-1">
     </div>
@@ -460,6 +540,70 @@
       </div>
     </div>
   </section>
+  <input id="style-file" class="visually-hidden" type="file" accept="video/*,.mkv,.mov,.avi" tabindex="-1" aria-hidden="true">
+  <dialog id="style-source-dialog" class="clip-project-dialog" aria-labelledby="style-source-title">
+    <form id="style-source-form" autocomplete="off" novalidate>
+      <h2 id="style-source-title">Copy a style</h2>
+      <div id="style-link-part" hidden>
+        <label>Link to a TikTok, YouTube, Instagram or Facebook video<input id="style-link" type="url" maxlength="600" placeholder="https://"></label>
+        <p class="clip-helper">Studio opens the video, reads its style and deletes the video again.</p>
+        <p id="style-link-error" class="clip-error" role="alert" hidden></p>
+      </div>
+      <div class="timeline-actions">
+        <button id="style-source-cancel" type="button">Cancel</button>
+        <button id="style-from-file" type="button">Choose a file instead</button>
+        <button type="submit" class="primary">Copy from link</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="style-dialog" class="clip-project-dialog style-dialog" aria-labelledby="style-title">
+    <form id="style-form" autocomplete="off">
+      <h2 id="style-title">Check the copied style</h2>
+      <p id="style-found" class="clip-helper"></p>
+      <div class="style-columns">
+        <div class="style-pictures">
+          <figure id="style-source-box"><img id="style-source" alt="A frame from the video you copied"><figcaption>Their video</figcaption></figure>
+          <figure><canvas id="style-preview" width="405" height="720" role="img" aria-label="Preview of your style"></canvas><figcaption>Your style</figcaption></figure>
+        </div>
+        <div class="style-fields">
+          <label>Name<input id="style-name" maxlength="40" required></label>
+          <fieldset>
+            <legend>Captions</legend>
+            <label>Closest font<select id="style-font"><option value="Anton">Tall and narrow (Anton)</option><option value="Luckiest Guy">Bubbly (Luckiest Guy)</option><option value="Montserrat ExtraBold">Clean and bold (Montserrat)</option></select></label>
+            <label>Words at once<input id="style-words" type="number" min="1" max="6" step="1" required></label>
+            <label>Size<input id="style-size" type="range" min="30" max="170"></label>
+            <label>Position, top to bottom<input id="style-height" type="range" min="8" max="92"></label>
+            <label>Black outline<input id="style-outline" type="range" min="0" max="16"></label>
+            <label>Text color<input id="style-color" type="color"></label>
+            <div class="style-keys-row"><span>Highlight colors</span><span id="style-keys" class="style-keys"></span><button id="style-add-key" type="button" class="quiet">Add</button><button id="style-less-key" type="button" class="quiet">Remove</button></div>
+            <label class="check"><input id="style-upper" type="checkbox">ALL CAPITALS</label>
+            <label class="check"><input id="style-pop" type="checkbox">Words pop in</label>
+          </fieldset>
+          <fieldset>
+            <legend>Title</legend>
+            <label>Look<select id="style-title-look"><option value="box">Black text in a white box</option><option value="words">Outlined words</option></select></label>
+            <label>Shown<select id="style-title-time"><option value="start">Only at the start</option><option value="all">The whole clip</option></select></label>
+            <label>Size<input id="style-title-size" type="range" min="30" max="110"></label>
+            <label>Position, top to bottom<input id="style-title-height" type="range" min="5" max="90"></label>
+          </fieldset>
+          <fieldset>
+            <legend>Picture and sound</legend>
+            <label>Framing<select id="style-framing"><option value="crop">Fill the screen</option><option value="fit">Whole video, blurred edges</option><option value="stage">Square on black</option></select></label>
+            <label>Sounds<select id="style-sounds"><option value="none">None</option><option value="football">Boom, whoosh and ding on highlights</option><option value="money">Cash sounds on money words</option><option value="arbiter">Boom on flashes</option></select></label>
+            <label class="check"><input id="style-zooms" type="checkbox">Zoom in and out</label>
+            <label class="check"><input id="style-strong" type="checkbox">Stronger colors</label>
+            <label class="check"><input id="style-flash" type="checkbox">Flash on big words</label>
+            <label>Flash color<input id="style-flash-color" type="color"></label>
+          </fieldset>
+        </div>
+      </div>
+      <p id="style-error" class="clip-error" role="alert"></p>
+      <div class="timeline-actions">
+        <button id="style-cancel" type="button">Cancel</button>
+        <button id="style-save" type="submit" class="primary">Save style</button>
+      </div>
+    </form>
+  </dialog>
   <dialog id="clip-project-dialog" class="clip-project-dialog" aria-labelledby="clip-project-title">
     <form id="clip-project-form">
       <h2 id="clip-project-title">Open clipping project</h2>

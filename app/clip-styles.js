@@ -172,6 +172,7 @@
       if (time >= 0 && time < length - .05) list.push({ type, time: round(time), volume });
     };
     const kind = styles[id].sounds;
+    if (kind === 'none') return list;
     if (kind === 'football') {
       const cycle = [['boom', .3], ['swoosh', .45], ['bell', .25], ['swoosh', .45]];
       let previous = -9;

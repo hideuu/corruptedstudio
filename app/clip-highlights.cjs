@@ -66,7 +66,7 @@ async function transcribeMoment(file, moment, dir, { byWord = false, names = '' 
     await exec(ffmpeg, [
       '-hide_banner', '-nostdin', '-y', '-loglevel', 'error', '-ss', String(moment.start),
       '-protocol_whitelist', 'file,pipe', '-format_whitelist',
-      'mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,avi,mpeg,mpegts,flv', '-enable_drefs', '0',
+      'mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,avi,mpeg,mpegts,flv',
       '-i', path.resolve(file), '-t', String(duration), '-map', '0:a:0', '-vn', '-sn', '-dn',
       '-ar', '16000', '-ac', '1', '-c:a', 'pcm_s16le', wav,
     ], { timeout: 120_000, windowsHide: true });

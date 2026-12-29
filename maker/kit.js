@@ -288,5 +288,6 @@
       if(r>.5)sprite(x+s*(far+5*size),y-(2+(i>>1)*2.6)*size*out*(1+q),()=>oval(0,0,r*1.15,r*.85,color));}
   }
   window.stageKit={W,H,ink,tank,use:ctx=>{c=ctx;},ctx:()=>c,clamp,ease,mix,snap,fine,blit,kitchen,sprite,puff,animate,rect,poly,oval,line,chain,ring,text,arrow,wave,
+    sheet:(w,h)=>{const p=document.createElement('canvas');p.width=w;p.height=h;return p;}, // a blank canvas, for light worked out pixel by pixel
     room,counter,fruit,peelCurl,glassBack,glassFront,waterAt,droplets};
 })();

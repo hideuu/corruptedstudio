@@ -49,7 +49,7 @@ function dockModel() {
     to: timelineOffset(index + 1), text: segment.media.name || 'Video', trim: true})) :
     [{kind: 'segment', index: 0, ref: originalSource, from: 0, to: length, text: originalSource?.name || 'Video', trim: true}];
   const layers = overlays.map((layer, index) => ({kind: 'layer', index, ref: layer, from: layer.start, to: layer.end, trim: true,
-    text: layer.kind === 'image' ? layer.media.name : layer.kind === 'sticker' ? stickers[layer.sticker] : clipStyles.plain(layer.text).replace(/\s+/gu, ' ') || 'Text'}));
+    text: layer.kind === 'graphic' && !layer.text ? clipGraphics.kinds[layer.graphic].label : layer.kind === 'image' ? layer.media.name : layer.kind === 'sticker' ? stickers[layer.sticker] : clipStyles.plain(layer.text).replace(/\s+/gu, ' ') || 'Text'}));
   const cues = intersectingCaptions().map((cue, index) => ({kind: 'caption', index, ref: cue, from: round(Math.max(0, cue.start - start)),
     to: round(cue.end - start), text: clipStyles.plain(cue.text) || 'Empty', key: cue.text.includes('*'), trim: true}));
   const zooms = (house.zooms || finish?.zooms || []).map((zoom, index) => ({kind: 'zoom', index, ref: zoom, from: zoom.start, to: zoom.end, trim: true,
@@ -60,6 +60,7 @@ function dockModel() {
     to: round(effect.time - start + soundLengths[effect.type]), text: effects[effect.type]}));
   const music = audioTracks.map((track, index) => ({kind: 'music', index, ref: track, from: track.start, to: track.end, text: track.media.name, trim: true}));
   return [
+    {name: 'Notes', kind: 'note', items: notes.map((note, index) => ({kind: 'note', index, ref: note, from: note.start, to: note.end, trim: true, text: note.text.trim() || 'New note'}))},
     {name: 'Video', kind: 'segment', items: segments},
     {name: 'Title, text', kind: 'layer', items: layers},
     {name: 'Captions', kind: 'caption', items: cues, single: true},
@@ -153,11 +154,13 @@ function drawDock() {
   const selected = selectedItem();
   el('dock-split').disabled = busy;
   el('dock-delete').disabled = busy || !selected || (selected.kind === 'segment' && timeline.length < 2);
-  for (const id of ['dock-text', 'dock-caption', 'dock-zoom', 'dock-flash', 'dock-sound', 'dock-music']) el(id).disabled = busy;
+  for (const id of ['dock-text', 'dock-graphic', 'dock-caption', 'dock-zoom', 'dock-flash', 'dock-sound', 'dock-music']) el(id).disabled = busy;
   el('dock-text').disabled ||= overlays.length >= 16;
+  for (const button of el('graphic-list').children) button.disabled = busy || overlays.length >= 16;
   el('dock-music').disabled ||= audioTracks.length >= 8;
   el('dock-play').disabled = el('play-clip').disabled;
   showStyleCards();
+  if (typeof showNotes === 'function') showNotes();
 }
 
 function dockBlock(item) {
@@ -361,7 +364,7 @@ function dragEdit(item, mode) {
     const {time} = ref;
     return (delta) => { ref.time = round(clamp(time + delta, start, end - .06)); };
   }
-  if (kind === 'layer') {
+  if (kind === 'layer' || kind === 'note') {
     const from = ref.start;
     const to = Math.min(length, ref.end);
     return (delta) => {
@@ -491,7 +494,7 @@ function startDockDrag(event, item) {
     queueDock();
   }
   function undo() {
-    ({captions, sfx, overlays, audioTracks, house} = before);
+    ({captions, sfx, overlays, audioTracks, house, notes} = before);
     dockSelection = selectedBefore;
     showTracks();
     showComposition();
@@ -590,8 +593,8 @@ function drawDockInspector() {
   if (typing && (dockTyping || inspectorFor === item?.ref)) return;
   inspectorFor = item?.ref;
   document.querySelector('.settings').dataset.kind = item?.kind || '';
-  el('dock-title').textContent = {segment: 'Video clip', layer: item?.ref.kind === 'title' ? 'Title' : 'Layer', caption: 'Caption', zoom: 'Zoom',
-    flash: 'Flash', sound: 'Sound', music: 'Music'}[item?.kind] || 'Nothing selected';
+  el('dock-title').textContent = {segment: 'Video clip', layer: item?.ref.kind === 'title' ? 'Title' : item?.ref.kind === 'graphic' ? clipGraphics.kinds[item.ref.graphic].label : 'Layer', caption: 'Caption', zoom: 'Zoom',
+    flash: 'Flash', sound: 'Sound', music: 'Music', note: 'Note'}[item?.kind] || 'Nothing selected';
   const hint = (text) => {
     const line = document.createElement('p');
     line.className = 'dock-hint';
@@ -613,8 +616,15 @@ function drawDockInspector() {
     parts.push(field('Words', {type: 'text', value: ref.text, maxLength: 360, wide: true, live: true}, (value) => { ref.text = value; }),
       time('Start', 'from', item.from), time('End', 'to', item.to));
   } else if (kind === 'layer') {
-    if (['title', 'text'].includes(ref.kind)) parts.push(field(ref.kind === 'title' ? 'Title' : 'Text',
-      {tag: 'textarea', rows: 2, value: ref.text, maxLength: ref.kind === 'title' ? 160 : 300, wide: true, live: true}, (value) => { ref.text = value; }));
+    if (ref.kind === 'graphic') parts.push(hint(clipGraphics.kinds[ref.graphic].help + '. The movement shows when you press play.'));
+    if (['title', 'text'].includes(ref.kind) || (ref.kind === 'graphic' && clipGraphics.kinds[ref.graphic].text)) parts.push(field(ref.kind === 'title' ? 'Title' : 'Text',
+      {tag: 'textarea', rows: ref.graphic === 'list' ? 4 : 2, value: ref.text, maxLength: ref.kind === 'title' ? 160 : 300, wide: true, live: true}, (value) => { ref.text = value; }));
+  } else if (kind === 'note') {
+    parts.push(field('What should change here?', {tag: 'textarea', rows: 3, value: ref.text, maxLength: 500, wide: true, live: true}, (value) => { ref.text = value; }),
+      time('Start', 'from', item.from), time('End', 'to', item.to),
+      hint(!ref.text.trim() ? 'For example: zoom in slowly and add a whoosh. Or: rewrite this caption so it is funnier.' :
+        clipNoteRules.simple(ref.text) ? 'Studio can do this one by itself.' : 'This one needs an AI. Copy the request in the Notes tab.'));
+    if (clipNoteRules.simple(ref.text)) parts.push(makeButton('Do it now', () => doSimpleNotes([ref])));
   } else if (kind === 'zoom') {
     const amount = (label, property) => field(label, {type: 'number', min: 100, max: 200, step: 1, value: Math.round(ref[property] * 100)}, (value) => {
       ownLooks();
@@ -691,6 +701,7 @@ function deleteSelected() {
     if (item.kind === 'caption') captions = captions.filter((cue) => cue !== item.ref);
     if (item.kind === 'sound') sfx = sfx.filter((effect) => effect !== item.ref);
     if (item.kind === 'layer') overlays = overlays.filter((layer) => layer !== item.ref);
+    if (item.kind === 'note') notes = notes.filter((note) => note !== item.ref);
     if (item.kind === 'music') audioTracks = audioTracks.filter((track) => track !== item.ref);
     if (['zoom', 'flash'].includes(item.kind)) {
       ownLooks();
@@ -830,6 +841,19 @@ el('dock-resize').addEventListener('keydown', (event) => {
   setDockHeight(el('dock').offsetHeight + step);
 });
 
+// Motion graphics
+el('graphic-list').append(...Object.entries(clipGraphics.kinds).map(([id, kind]) => makeButton(kind.label, () => {
+  if (!source || busy || overlays.length >= 16) return;
+  let layer;
+  commitDock(() => { layer = addGraphic(id); });
+  selectedOverlay = layer.key;
+  dockSelection = {kind: 'layer', ref: layer};
+  showComposition();
+  seek(start + layer.start + .001);
+})));
+
+el('dock-graphic').addEventListener('click', () => { openTool('text'); el('graphic-list').firstElementChild.focus(); });
+
 // Tools on the left
 const toolTabs = [...document.querySelectorAll('.tool-tabs button')];
 function openTool(name) {
@@ -859,7 +883,7 @@ styleCards.className = 'house-cards';
 styleCards.setAttribute('role', 'group');
 styleCards.setAttribute('aria-label', 'Style');
 const sampleLooks = {Anton: 'look-anton', 'Luckiest Guy': 'look-guy', 'Montserrat ExtraBold': 'look-montserrat'};
-for (const [id, style] of Object.entries(clipStyles.styles)) {
+function styleCard(id, style) {
   const card = makeButton('', () => {
     el('house-style').value = id;
     el('house-style').dispatchEvent(new Event('change'));
@@ -868,14 +892,15 @@ for (const [id, style] of Object.entries(clipStyles.styles)) {
   const sample = document.createElement('span');
   sample.className = 'house-sample ' + sampleLooks[style.caption.font];
   sample.setAttribute('aria-hidden', 'true');
-  sample.textContent = clipStyles.lookText(id, {football: '80 yards', modo: 'Insane', jordan: '$480K a month', arbiter: 'B tier'}[id] || style.label);
+  sample.textContent = clipStyles.lookText(id, {football: '80 yards', modo: 'Insane', jordan: '$480K a month', arbiter: 'B tier'}[id] || 'Your style');
   sample.style.color = style.caption.key[0];
   const name = document.createElement('span');
   name.textContent = style.label;
   card.append(sample, name);
-  styleCards.append(card);
+  return card;
 }
-el('house-moment-step').before(styleCards);
+for (const [id, style] of Object.entries(clipStyles.styles)) styleCards.append(styleCard(id, style));
+el('own-style').before(styleCards);
 el('house-style').tabIndex = -1;
 function showStyleCards() {
   for (const card of styleCards.children) {
@@ -883,6 +908,7 @@ function showStyleCards() {
     card.disabled = el('house-style').disabled;
   }
   showTitleIdeas();
+  if (typeof showOwnStyle === 'function') showOwnStyle();
 }
 
 // Starting points for a title. Capital words like NAME are gaps to fill in.
@@ -1056,6 +1082,7 @@ window.addEventListener('keydown', (event) => {
   else if (held || event.altKey) return;
   else if (key === ' ' && !target.closest?.('button, a, summary, input')) press('play-clip');
   else if (key === 's') press('dock-split');
+  else if (key === 'n') press('dock-note');
   else if (['delete', 'backspace'].includes(key)) press('dock-delete');
 });
 

@@ -92,6 +92,7 @@ props: {
 ```
 
 - `0, 0` is the middle of the prop. `p` holds its settings, plus `p.t`, the time in seconds.
+- Don't name a setting `hit`, `held`, `mode`, `shown`, `since`, `t`, `x` or `y`. The tool uses those names itself, so yours would be overwritten.
 - `r` is its size from the middle to the edge. Hands and landing use it.
 - Every number you add (like `on`) can be changed smoothly by a `set` move.
 - Light comes from the top left. Give every shape a dark outline, a main colour, a light edge and a shadow, so it matches the cat.

@@ -22,6 +22,10 @@ const files = new Map([
   ['/clips.css', ['clips.css', 'text/css; charset=utf-8']],
   ['/clips.js', ['clips.js', 'text/javascript; charset=utf-8']],
   ['/clip-timeline.js', ['clip-timeline.js', 'text/javascript; charset=utf-8']],
+  ['/clip-copy.js', ['clip-copy.js', 'text/javascript; charset=utf-8']],
+  ['/clip-notes.js', ['clip-notes.js', 'text/javascript; charset=utf-8']],
+  ['/clip-note-rules.js', ['clip-note-rules.js', 'text/javascript; charset=utf-8']],
+  ['/clip-graphics.js', ['clip-graphics.js', 'text/javascript; charset=utf-8']],
   ['/clip-styles.js', ['clip-styles.js', 'text/javascript; charset=utf-8']],
   ...['Anton', 'LuckiestGuy', 'Montserrat'].map((name) => [`/style-fonts/${name}.ttf`, [`style-fonts/${name}.ttf`, 'font/ttf']]),
   ...['boom', 'swoosh', 'bell', 'vineboom', 'cash', 'buy', 'riser']

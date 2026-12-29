@@ -4,8 +4,9 @@ Exports/
 
 # Too large for GitHub, see README.md
 app/ffmpeg.exe
+app/yt-dlp.exe
 app/whisper/
 node_modules/
 
-# Old backup
-maker/before-smooth-update/
+# Old backups
+maker/before-*/

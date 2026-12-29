@@ -5,6 +5,8 @@ const video = el('clip-video');
 const frame = el('clip-frame');
 const waveform = el('clip-waveform');
 const captionPreview = el('preview-caption');
+// The styles that you copied from a video load right after the page. See clip-copy.js.
+let stylesReady = Promise.resolve();
 const effects = {pop: 'Pop', whoosh: 'Whoosh', ding: 'Ding', impact: 'Impact', ...clipStyles.sounds};
 const minLength = .1;
 const maxLength = 180;
@@ -47,6 +49,7 @@ let sourceFadeOut = 0;
 let selectedOverlay;
 let aiReview;
 let house = {};
+let notes = [];
 // While the timeline has unrendered cuts, the preview jumps between the original videos instead.
 let live = false;
 let liveIndex = 0;
@@ -79,6 +82,7 @@ function status() {
   for (const id of ['choose-video', 'empty-import', 'remove-video', 'clip-file', 'source-srt', 'export-clip', 'transcribe-button']) {
     el(id).disabled = busy;
   }
+  el('remove-pauses').disabled = busy || !source;
   for (const id of ['clip-start', 'clip-end', 'mark-start', 'mark-end', 'clip-seek', 'add-caption', 'add-effect']) {
     el(id).disabled = busy || !source || (timeline.length > 0 && id.startsWith('mark-'));
   }
@@ -289,6 +293,7 @@ function resetTimeline(media) {
   audioPlayers.clear();
   aiReview = undefined;
   house = {};
+  notes = [];
   const reviewAudio = el('ai-review-audio');
   reviewAudio.pause();
   reviewAudio.removeAttribute('src');
@@ -340,7 +345,7 @@ function showTimeline() {
 
 function timelineSnapshot() {
   return structuredClone({timeline, selectedSegment, captions, sfx, start, end, overlays, audioTracks, sourceVolume,
-    sourceFadeIn, sourceFadeOut, selectedOverlay, house, framing: el('clip-framing').value,
+    sourceFadeIn, sourceFadeOut, selectedOverlay, house, notes, framing: el('clip-framing').value,
     focus: el('clip-focus').value, captionStyle: el('caption-style').value});
 }
 
@@ -435,6 +440,8 @@ function moveMoment(remap) {
 
 // Zooms and flashes that were changed by hand. Their times count from the start of the clip.
 function moveLooks(remap, remapEnd = remap, keep = () => true) {
+  // Notes sit on the same times as zooms.
+  notes = notes.map((note) => ({...note, start: remap(note.start), end: remapEnd(note.end)})).filter((note) => note.end - note.start >= .05);
   if (house.zooms) house = {...house, zooms: house.zooms.map((zoom) => ({...zoom, start: remap(zoom.start), end: remapEnd(zoom.end)}))
     .filter((zoom) => zoom.end - zoom.start >= .05)};
   if (house.flashes) house = {...house, flashes: house.flashes.filter((flash) => keep(flash.time)).map((flash) => ({...flash, time: remap(flash.time)}))};
@@ -508,7 +515,7 @@ function restoreTimeline(from, to) {
   const at = playhead;
   const snapshot = from.pop();
   to.push({...timelineSnapshot(), withTracks: snapshot.withTracks, withRange: snapshot.withRange});
-  ({timeline, selectedSegment, overlays, audioTracks, sourceVolume, sourceFadeIn, sourceFadeOut, selectedOverlay, house} = snapshot);
+  ({timeline, selectedSegment, overlays, audioTracks, sourceVolume, sourceFadeIn, sourceFadeOut, selectedOverlay, house, notes} = snapshot);
   el('clip-framing').value = snapshot.framing;
   el('clip-focus').value = snapshot.focus;
   el('caption-style').value = snapshot.captionStyle;
@@ -562,6 +569,87 @@ function cutTimelineInterval(from, to) {
   });
 }
 
+// Take pauses and filler words out of the clip. found holds the cuts of each segment, in the time of its own video.
+function applyDeadAirCuts(found) {
+  const usable = (segment, cut) => {
+    const from = cut.start - segment.start < .12 ? segment.start : cut.start;
+    const to = segment.end - cut.end < .12 ? segment.end : cut.end;
+    return {...cut, start: round(from), end: round(to)};
+  };
+  let cuts = found.flatMap((list, index) => list.map((cut) => ({...usable(timeline[index] || {start, end}, cut), index})))
+    .filter((cut) => cut.end - cut.start >= .12);
+  // Each cut can add a piece, and a timeline holds a limited number. Keep the longest cuts.
+  const room = maxSegments - Math.max(1, timeline.length);
+  const left = Math.max(0, cuts.length - room);
+  cuts = cuts.sort((a, b) => (b.end - b.start) - (a.end - a.start)).slice(0, room);
+  if (!cuts.length) return {count: 0, left};
+  const seconds = (item) => (item.end - item.start) / (timeline[item.index]?.speed || 1);
+  const saved = cuts.reduce((sum, item) => sum + seconds(item), 0);
+  const fillers = cuts.filter((cut) => cut.kind === 'filler').length;
+  changeTimeline(() => {
+    if (!timeline.length) beginTimeline();
+    const [titles, length] = [overlays, timelineOffset()];
+    const offsets = timeline.map((_segment, index) => timelineOffset(index));
+    // From the end to the start, so the earlier times stay right.
+    for (const cut of [...cuts].sort((a, b) => b.index - a.index || b.start - a.start)) {
+      const segment = timeline[cut.index];
+      const speed = segment.speed || 1;
+      const at = (time) => round(offsets[cut.index] + (time - segment.start) / speed);
+      if (cut.kind === 'filler') {
+        const spoken = /(^|\s)\*?(?:u+h*m+|u+h+|e+r+m*|h+m+)\*?[.,!?…]*(?=\s|$)/giu;
+        captions = captions.map((cue) => cue.start < at(cut.end) && cue.end > at(cut.start) ?
+          {...cue, text: cue.text.replace(spoken, '$1').replace(/\s+/gu, ' ').trim()} : cue).filter((cue) => cue.text);
+      }
+      cutTimelineInterval(at(cut.start), at(cut.end));
+    }
+    timeline = timeline.flatMap((segment, index) => {
+      const speed = segment.speed || 1;
+      const pieces = [];
+      let from = segment.start;
+      const add = (to) => {
+        if (to - from < minLength * Math.max(1, speed)) return;
+        const offset = from - segment.start;
+        pieces.push({...segment, start: round(from), end: round(to), transition: from === segment.start ? segment.transition : undefined,
+          keyframes: sliceKeyframes(segment, offset / speed, (to - segment.start) / speed),
+          ...(segment.replacement ? {replacementStart: round((segment.replacementStart || 0) + offset)} : {})});
+      };
+      for (const cut of cuts.filter((item) => item.index === index).sort((a, b) => a.start - b.start)) {
+        add(cut.start);
+        from = cut.end;
+      }
+      add(segment.end);
+      return pieces;
+    });
+    selectedSegment = 0;
+    pinTitles(titles, length, timelineOffset());
+  });
+  return {count: cuts.length, saved, fillers, left};
+}
+
+el('remove-pauses').addEventListener('click', () => {
+  if (!source || busy) return;
+  void task('Listening for pauses and ums…', async () => {
+    const parts = timeline.length ? timeline : [{media: originalSource, start, end}];
+    const found = [];
+    let heard = false;
+    for (const part of parts) {
+      const result = part.media.hasAudio === false ? {cuts: [], steady: true} : await request('pauses', {id: part.media.id, start: part.start, end: part.end});
+      heard ||= !result.steady;
+      found.push(result.cuts);
+    }
+    const {count, saved, fillers, left} = applyDeadAirCuts(found);
+    if (!count) {
+      return message('notice', heard ? 'No dead air found. This part is already tight.' :
+        'There is sound under the whole part, such as music or a crowd, so no pauses can be found.');
+    }
+    message('notice', 'Cut ' + saved.toFixed(1) + ' seconds in ' + count + (count === 1 ? ' place' : ' places') +
+      (fillers ? ', including ' + fillers + (fillers === 1 ? ' filler word' : ' filler words') : '') + '. Play it to check, or click undo to bring it back.' +
+      (left ? ' ' + left + ' short pauses are still in, because a timeline holds ' + maxSegments + ' pieces.' : '') +
+      ((house.style || el('house-style').value) === 'jordan' ? ' Jordan Welch does not want visible jumps, so look at each cut.' : ''));
+    seek(0);
+  });
+});
+
 function insertTimelineSpace(at, length) {
   if (length <= 0) return;
   captions = captions.map((cue) => ({
@@ -613,8 +701,7 @@ function commitComposition(edit, before = timelineSnapshot()) {
 }
 
 // Two-line titles in our styles. Sizes are pixels on a 1080 px wide frame.
-function drawTitle(layer, canvas) {
-  const ratio = frame.clientWidth / frame.clientHeight || 9 / 16;
+function drawTitle(layer, canvas, ratio = frame.clientWidth / frame.clientHeight || 9 / 16) {
   const high = 1080 / Math.min(1, ratio);
   canvas.width = Math.max(1, Math.round(high * ratio * layer.width));
   canvas.height = Math.max(1, Math.round(high * layer.height));
@@ -670,6 +757,7 @@ function drawTitle(layer, canvas) {
 function layerCanvas(layer, canvas = document.createElement('canvas')) {
   if (layer.kind === 'title') return drawTitle(layer, canvas);
   const ratio = frame.clientWidth / frame.clientHeight || 9 / 16;
+  if (layer.kind === 'graphic') return clipGraphics.draw(layer, canvas, ratio);
   canvas.width = Math.max(1, Math.round(1080 * layer.width * ratio));
   canvas.height = Math.max(1, Math.round(1080 * layer.height));
   if (layer.kind === 'image') return canvas;
@@ -692,7 +780,8 @@ async function renderOverlayPayload(temporary) {
   for (const layer of overlays) {
     const to = round(Math.min(end - start, layer.end));
     if (to - layer.start < .00999 || layer.opacity === 0 || (['text', 'title'].includes(layer.kind) && !layer.text.trim())) continue;
-    const canvas = layerCanvas(layer);
+    const graphic = layer.kind === 'graphic' ? clipGraphics.sheet(layer, frame.clientWidth / frame.clientHeight || 9 / 16, to - layer.start) : undefined;
+    const canvas = graphic?.canvas || layerCanvas(layer);
     if (layer.kind === 'image') {
       const image = new Image();
       image.src = layer.media.source;
@@ -707,7 +796,7 @@ async function renderOverlayPayload(temporary) {
     const media = await uploadMedia(new File([blob], 'visual-layer.png', {type: 'image/png'}), true);
     temporary.push(media.id);
     const {x, y, width, height, opacity} = layer;
-    result.push({id: media.id, x, y, width, height, opacity, start: layer.start, end: to});
+    result.push({id: media.id, x, y, width, height, opacity, start: layer.start, end: to, motion: graphic?.motion});
   }
   return result;
 }
@@ -723,6 +812,20 @@ function addOverlay(kind, media) {
     selectedOverlay = key;
   });
   seek(start + from);
+}
+
+// Motion graphics start at the playhead, in the color of the picked style.
+function addGraphic(graphic, {from = playhead - start, to, text, color, box} = {}) {
+  const kind = clipGraphics.kinds[graphic];
+  const length = round(end - start);
+  const whole = graphic === 'progress' && to === undefined;
+  const at = whole ? 0 : round(clamp(from, 0, Math.max(0, length - minLength)));
+  const [x, y, width, height] = box || kind.box;
+  const key = (clipStyles.styles[house.style || el('house-style').value]?.caption.key || []).find((item) => item !== '#ffffff');
+  const layer = {key: crypto.randomUUID(), kind: 'graphic', graphic, text: text ?? kind.text, color: color || key || '#ffdf54', opacity: 1,
+    x, y, width, height, start: at, end: whole ? length : round(Math.min(length, Math.max(at + minLength, to ?? at + 3)))};
+  overlays.push(layer);
+  return layer;
 }
 
 function placeLayer(item, layer) {
@@ -772,7 +875,15 @@ function dragLayer(event, layer, item) {
 function updateCompositionPreview(time = playhead - start) {
   for (const [index, item] of Array.from(el('visual-preview').children).entries()) {
     const layer = overlays[index];
-    if (layer) item.hidden = time < layer.start || time >= layer.end;
+    if (!layer) continue;
+    item.hidden = time < layer.start || time >= layer.end;
+    if (layer.kind !== 'graphic' || item.hidden) continue;
+    // While paused you see the finished graphic, so there is something to drag.
+    const moving = !video.paused || layer.graphic === 'progress';
+    if (!moving && item.dataset.still) continue;
+    item.dataset.still = moving ? '' : '1';
+    clipGraphics.draw(layer, item.firstElementChild, frame.clientWidth / frame.clientHeight || 9 / 16,
+      moving ? time - layer.start : Infinity, moving ? Math.min(layer.end, end - start) - time : Infinity);
   }
 }
 
@@ -819,7 +930,7 @@ function showComposition() {
   applySourceFade();
   el('visual-empty').hidden = Boolean(overlays.length);
   el('visual-list').replaceChildren(...overlays.map((layer) => {
-    const button = makeButton(layer.kind === 'image' ? layer.media.name : layer.kind === 'sticker' ? 'Sticker ' + stickers[layer.sticker] : layer.kind === 'title' ? clipStyles.plain(layer.text) || 'Title' : layer.text || 'Text', () => {
+    const button = makeButton(layer.kind === 'image' ? layer.media.name : layer.kind === 'sticker' ? 'Sticker ' + stickers[layer.sticker] : layer.kind === 'graphic' ? clipGraphics.kinds[layer.graphic].label : layer.kind === 'title' ? clipStyles.plain(layer.text) || 'Title' : layer.text || 'Text', () => {
       selectedOverlay = layer.key;
       seek(start + layer.start);
       showComposition();
@@ -897,7 +1008,7 @@ function showVisualInspector(layer, duration) {
     (value) => { layer.sticker = value; }, stickers));
   if (layer.kind !== 'image' && layer.kind !== 'title') fields.push(
     compositionField('Color', 'input', {type: 'color', value: layer.color}, (value) => { layer.color = value; }),
-    percentage('Size (%)', 'size', 5, 100),
+    ...(layer.kind === 'graphic' ? [] : [percentage('Size (%)', 'size', 5, 100)]),
   );
   inspector.append(...fields, actions);
 }
@@ -1761,6 +1872,9 @@ for (const [id, replace] of [['timeline-media', false], ['timeline-replacement',
 el('timeline-restore').addEventListener('click', () => changeTimeline(() => {
   delete timeline[selectedSegment].replacement;
   delete timeline[selectedSegment].replacementStart;
+  // The slow move belonged to the picture.
+  if (timeline[selectedSegment].cover) delete timeline[selectedSegment].keyframes;
+  delete timeline[selectedSegment].cover;
 }));
 el('timeline-delete').addEventListener('click', () => {
   if (timeline.length < 2) return;
@@ -2149,8 +2263,8 @@ function buildTemplate(name) {
       keyframes: segment.keyframes?.map((key) => ({...key, time: key.time / segmentDuration(segment)})),
     })),
     layers: overlays.filter((layer) => layer.kind !== 'image').map((layer) => {
-      const {kind, x, y, width, height, opacity, start: from, end: to, text, sticker, font, color, size, look, colors, shade, shadow, outline, house: ours} = layer;
-      return {kind, x, y, width, height, opacity, text, sticker, font, color, size, look, colors, shade, shadow, outline, house: ours,
+      const {kind, graphic, x, y, width, height, opacity, start: from, end: to, text, sticker, font, color, size, look, colors, shade, shadow, outline, house: ours} = layer;
+      return {kind, graphic, x, y, width, height, opacity, text, sticker, font, color, size, look, colors, shade, shadow, outline, house: ours,
         start: clamp(from / length, 0, 1), end: clamp(to / length, 0, 1)};
     }),
   };
@@ -2440,13 +2554,14 @@ el('clip-project-form').addEventListener('submit', (event) => {
 function openClippingProject(id) {
   void task('Opening the clipping project…', async () => {
     await autosaving;
+    await stylesReady;
     const result = await request('project/load', {id});
     const project = result.project;
     if (!project?.originalSource?.id || !Array.isArray(project.timeline)) throw new Error('This project does not contain a clipping session.');
     resetTimeline(project.originalSource);
     el('clip-title').value = project.clipTitle || '';
     ({timeline, selectedSegment, captions, sfx, start, end} = project);
-    ({overlays = [], audioTracks = [], sourceVolume = 1, sourceFadeIn = 0, sourceFadeOut = 0, selectedOverlay, house = {}} = project);
+    ({overlays = [], audioTracks = [], sourceVolume = 1, sourceFadeIn = 0, sourceFadeOut = 0, selectedOverlay, house = {}, notes = []} = project);
     projectId = result.id;
     projectName = project.named === false ? undefined : project.name || originalSource.name || 'Clipping project';
     transcriptMoments = [];
